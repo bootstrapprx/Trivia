@@ -1,0 +1,224 @@
+version: "3"
+
+vars:
+  PNPM_WEB: npx -y pnpm@10.4.1
+  PNPM_MOBILE: npx -y pnpm@9.12.0
+
+tasks:
+  default:
+    desc: Lista as tarefas disponíveis
+    cmds:
+      - task --list-all
+
+  list:
+    desc: Lista as tarefas disponíveis
+    cmds:
+      - task --list-all
+
+  install:
+    desc: Instala dependências de web e mobile
+    cmds:
+      - task: install:web
+      - task: install:mobile
+
+  install:web:
+    desc: Instala dependências do web (pnpm 10.4.1)
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} install --frozen-lockfile"
+
+  install:mobile:
+    desc: Instala dependências do mobile (pnpm 9.12.0)
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} install --frozen-lockfile"
+
+  dev:web:
+    desc: Sobe o servidor web com Vite (porta 3000 ou próxima livre)
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} dev"
+
+  dev:mobile:
+    desc: Sobe API (3000) e Metro web (8081) do mobile
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} dev"
+
+  check:
+    desc: Roda checagem de tipos nos dois projetos
+    cmds:
+      - task: check:web
+      - task: check:mobile
+
+  check:web:
+    desc: Checagem de tipos do web
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} check"
+
+  check:mobile:
+    desc: Checagem de tipos do mobile
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} check"
+
+  test:
+    desc: Roda os testes dos dois projetos
+    cmds:
+      - task: test:web
+      - task: test:mobile
+
+  test:web:
+    desc: Testes do web
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} test"
+
+  test:mobile:
+    desc: Testes do mobile
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} test"
+
+  lint:
+    desc: Roda o lint do mobile (o web não tem script lint)
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} lint"
+
+  format:
+    desc: Formata os dois projetos
+    cmds:
+      - task: format:web
+      - task: format:mobile
+
+  format:web:
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} format"
+
+  format:mobile:
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} format"
+
+  build:
+    desc: Gera os builds web e mobile-web (sem artefatos nativos)
+    cmds:
+      - task: build:web
+      - task: build:mobile-web
+
+  build:web:
+    desc: Build de produção do web em web/dist
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} build"
+
+  build:mobile-web:
+    desc: Exporta o app mobile para web em mobile/dist
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} exec expo export --platform web"
+
+  appimage:
+    desc: Cria o AppImage do Trivia Desktop em web/dist/appimage
+    deps: [build:web]
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} exec electron-builder --linux AppImage"
+
+  desktop:
+    desc: Roda o app desktop localmente (requer build:web)
+    deps: [build:web]
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} exec electron ."
+
+  eas:auth:
+    desc: Verifica a autenticação do EAS (EXPO_TOKEN ou eas login)
+    internal: true
+    cmds:
+      - |
+        if [ -z "$EXPO_TOKEN" ]; then
+          echo "EXPO_TOKEN nao definido. Rode: cd mobile && npx pnpm@9.12.0 exec eas login"
+          exit 1
+        fi
+
+  apk:
+    desc: Cria APK Android via EAS Build (requer EXPO_TOKEN e git)
+    dir: mobile
+    cmds:
+      - task: eas:auth
+      - "{{.PNPM_MOBILE}} exec eas build --platform android --profile apk"
+
+  apk:local:
+    desc: Cria APK Android localmente (requer Android SDK e Java)
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} exec expo prebuild --platform android --no-install"
+      - "cd android && ./gradlew assembleDebug"
+
+  aab:
+    desc: Cria o bundle Android (.aab) para a Play Store via EAS
+    dir: mobile
+    cmds:
+      - task: eas:auth
+      - "{{.PNPM_MOBILE}} exec eas build --platform android --profile aab"
+
+  ios:
+    desc: Cria o app iOS (.ipa) via EAS Build (não funciona localmente em Linux)
+    dir: mobile
+    cmds:
+      - task: eas:auth
+      - "{{.PNPM_MOBILE}} exec eas build --platform ios --profile ios"
+
+  release:
+    desc: Gera AppImage, APK e IPA (requer EXPO_TOKEN e git)
+    cmds:
+      - task: appimage
+      - task: apk
+      - task: ios
+
+  qr:
+    desc: Gera o QR code do app mobile
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} qr"
+
+  db:push:
+    desc: Aplica o schema no banco dos dois projetos (DATABASE_URL obrigatório)
+    cmds:
+      - task: db:push:web
+      - task: db:push:mobile
+
+  db:push:web:
+    dir: web
+    cmds:
+      - "{{.PNPM_WEB}} db:push"
+
+  db:push:mobile:
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} db:push"
+
+  doctor:
+    desc: Mostra as versões das ferramentas disponíveis
+    cmds:
+      - node --version
+      - task --version
+      - "{{.PNPM_WEB}} --version"
+      - "{{.PNPM_MOBILE}} --version"
+      - java -version
+      - task: doctor:eas
+
+  doctor:eas:
+    desc: Mostra a versão do EAS CLI
+    dir: mobile
+    cmds:
+      - "{{.PNPM_MOBILE}} exec eas --version"
+
+  clean:
+    desc: Remove artefatos de build (mantém node_modules)
+    cmds:
+      - rm -rf web/dist mobile/dist mobile/.expo web/.manus-logs

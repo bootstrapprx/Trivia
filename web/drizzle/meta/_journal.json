@@ -1,0 +1,132 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1788723333994,
+      "tag": "0000_large_ultimates",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1788723830314,
+      "tag": "0001_aberrant_talon",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1788724011703,
+      "tag": "0002_nostalgic_molten_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1788725835285,
+      "tag": "0003_true_veda",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1788726989864,
+      "tag": "0004_simple_supernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1788727925435,
+      "tag": "0005_slim_prima",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1789488999803,
+      "tag": "0006_wooden_phil_sheldon",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1789489767648,
+      "tag": "0007_tiresome_kinsey_walden",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1789685270127,
+      "tag": "0008_clear_titanium_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1789746709830,
+      "tag": "0009_new_bullseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1790109546487,
+      "tag": "0010_natural_catseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1792274350194,
+      "tag": "0011_gigantic_omega_red",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1793120197921,
+      "tag": "0012_tricky_microbe",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1793207206557,
+      "tag": "0013_bent_blazing_skull",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1793207532924,
+      "tag": "0014_conscious_rocket_racer",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "5",
+      "when": 1793555054115,
+      "tag": "0015_true_northstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "5",
+      "when": 1793555452543,
+      "tag": "0016_aberrant_stepford_cuckoos",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "5",
+      "when": 1793648312955,
+      "tag": "0017_nostalgic_william_stryker",
+      "breakpoints": true
+    }
+  ]
+}

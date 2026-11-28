@@ -1,0 +1,20 @@
+appId: app.trivia.desktop
+productName: Trivia
+copyright: Copyright (c) 2026 Trivia
+directories:
+  output: dist/appimage
+npmRebuild: false
+nodeGypRebuild: false
+asar: false
+files:
+  - package.json
+  - desktop/main.cjs
+  - desktop/icon.png
+  - dist/index.js
+  - dist/public/**
+linux:
+  target:
+    - AppImage
+  icon: desktop/icon.png
+  category: Education
+  syncDesktopName: true
