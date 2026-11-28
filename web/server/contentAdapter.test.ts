@@ -14,4 +14,23 @@ describe("content adapter", () => {
     expect(result.questions[0].difficulty).toBe("Avançada");
     expect(result.questions[0].answerIndex).toBe(1);
   });
+  it("normalizes materials and study guides from kodoo.online", () => {
+    const result = normalizeContent({
+      materials: [
+        {
+          title: "Apostila Controle Externo",
+          subject: "Controle Externo",
+          layer: "180",
+          kind: "apostila",
+          description: "Guia aprovado pelo revisor.",
+          url: "https://kodoo.online/files/controle-externo.pdf",
+          source: "frappe-lms",
+          sourceId: "REC-001:180:v2",
+        },
+      ],
+    });
+    expect(result.materials).toHaveLength(1);
+    expect(result.materials?.[0].layer).toBe("180");
+    expect(result.materials?.[0].sourceId).toBe("REC-001:180:v2");
+  });
 });

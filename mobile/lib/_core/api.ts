@@ -7,8 +7,17 @@ export type ApiUser = {
   openId: string;
   name: string | null;
   email: string | null;
+  role?: "user" | "professor" | "admin";
   loginMethod: string | null;
   lastSignedIn: string;
+};
+
+export type ProfessorOverviewSummary = {
+  totalStudents: number;
+  activeStudents7d: number;
+  totalAttempts: number;
+  averageAccuracy: number;
+  subjectPerformance: Array<{ name: string; accuracy: number; totalQuestions: number }>;
 };
 
 type LmsLoginResponse = {
@@ -87,6 +96,21 @@ export async function getMe(): Promise<ApiUser | null> {
   try {
     const result = await apiCall<{ user: ApiUser | null }>("/api/auth/me");
     return result.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getProfessorOverview(): Promise<ProfessorOverviewSummary | null> {
+  try {
+    const raw = await apiCall<{
+      result?: { data?: { json?: ProfessorOverviewSummary } | ProfessorOverviewSummary };
+    }>("/api/trpc/professor.overview");
+    const data = raw?.result?.data;
+    if (data && typeof data === "object" && "json" in data && data.json) {
+      return data.json;
+    }
+    return (data as ProfessorOverviewSummary | undefined) ?? null;
   } catch {
     return null;
   }

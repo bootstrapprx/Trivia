@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertStudyReminder, InsertUser, Module, Question, ShareCard, StudyReminder, adminPermissions, achievements, attempts, communityPosts, communityReplies, gamificationProfiles, layerAlertPreferences, modules, notifications, questionComments, questions, reviewItems, shareCardComments, shareCardPosts, shareCardReactions, shareCardReports, shareCards, studyGoals, studyReminders, studySummaries, subjects, tracks, users } from "../drizzle/schema";
+import { InsertStudyReminder, InsertUser, Module, ProfessorMaterial, Question, ShareCard, StudyReminder, adminPermissions, achievements, attempts, communityPosts, communityReplies, gamificationProfiles, layerAlertPreferences, modules, notifications, professorMaterials, questionComments, questions, reviewItems, shareCardComments, shareCardPosts, shareCardReactions, shareCardReports, shareCards, studyGoals, studyReminders, studySummaries, subjects, tracks, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import type { NormalizedImport } from "./contentAdapter";
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -75,7 +75,38 @@ export async function importEducationalContent(content: NormalizedImport) {
     if (existing) await db.update(questions).set({ board: question.board, subjectId, topic: question.topic, difficulty: question.difficulty, prompt: question.prompt, options: JSON.stringify(question.options), answerIndex: question.answerIndex, explanation: question.explanation }).where(eq(questions.id, existing.id));
     else { await db.insert(questions).values({ board: question.board, subjectId, topic: question.topic, difficulty: question.difficulty, prompt: question.prompt, options: JSON.stringify(question.options), answerIndex: question.answerIndex, explanation: question.explanation, source: question.source || null, sourceId: question.sourceId || null }); questionsCreated += 1; }
   }
-  return { subjectsCreated, tracksCreated, modulesCreated, questionsCreated };
+  let materialsCreated = 0;
+  for (const material of content.materials || []) {
+    const subjectId = material.subject ? await ensureSubject(material.subject) : null;
+    const existingMat = material.source && material.sourceId
+      ? (await db.select().from(professorMaterials).where(and(eq(professorMaterials.source, material.source), eq(professorMaterials.sourceId, material.sourceId))).limit(1))[0]
+      : undefined;
+    if (existingMat) {
+      await db.update(professorMaterials).set({
+        subjectId,
+        layer: material.layer || "trivia",
+        kind: material.kind || "apostila",
+        title: material.title,
+        description: material.description || "Material pedagógico sincronizado de kodoo.online.",
+        contentUrl: material.url || null,
+      }).where(eq(professorMaterials.id, existingMat.id));
+    } else {
+      await db.insert(professorMaterials).values({
+        authorId: null,
+        subjectId,
+        layer: material.layer || "trivia",
+        kind: material.kind || "apostila",
+        title: material.title,
+        description: material.description || "Material pedagógico sincronizado de kodoo.online.",
+        contentUrl: material.url || null,
+        pinned: 0,
+        source: material.source || null,
+        sourceId: material.sourceId || null,
+      });
+      materialsCreated += 1;
+    }
+  }
+  return { subjectsCreated, tracksCreated, modulesCreated, questionsCreated, materialsCreated };
 }
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) throw new Error("User openId is required for upsert");
@@ -195,12 +226,12 @@ export async function awardXp(userId: number, amount: number, achievement?: { ke
   return getGamification(userId);
 }
 
-export async function listCommunityPosts() { const db = await getDb(); if (!db) return []; return db.select({ id: communityPosts.id, userId: communityPosts.userId, author: users.name, title: communityPosts.title, body: communityPosts.body, tag: communityPosts.tag, createdAt: communityPosts.createdAt, replyCount: sql<number>`count(distinct community_replies.id)` }).from(communityPosts).leftJoin(users, eq(users.id, communityPosts.userId)).leftJoin(communityReplies, eq(communityReplies.postId, communityPosts.id)).groupBy(communityPosts.id, communityPosts.userId, users.name, communityPosts.title, communityPosts.body, communityPosts.tag, communityPosts.createdAt).orderBy(desc(communityPosts.createdAt)); }
+export async function listCommunityPosts() { const db = await getDb(); if (!db) return []; return db.select({ id: communityPosts.id, userId: communityPosts.userId, author: users.name, authorRole: users.role, title: communityPosts.title, body: communityPosts.body, tag: communityPosts.tag, createdAt: communityPosts.createdAt, replyCount: sql<number>`count(distinct community_replies.id)` }).from(communityPosts).leftJoin(users, eq(users.id, communityPosts.userId)).leftJoin(communityReplies, eq(communityReplies.postId, communityPosts.id)).groupBy(communityPosts.id, communityPosts.userId, users.name, users.role, communityPosts.title, communityPosts.body, communityPosts.tag, communityPosts.createdAt).orderBy(desc(communityPosts.createdAt)); }
 export async function addCommunityPost(userId: number, title: string, body: string, tag: string) { const db = await getDb(); if (!db) return undefined; const result = await db.insert(communityPosts).values({ userId, title, body, tag }); const rows = await db.select().from(communityPosts).where(eq(communityPosts.id, Number(result[0].insertId))).limit(1); return rows[0]; }
-export async function listCommunityLeaderboard() { const db = await getDb(); if (!db) return []; const rows = await db.select({ userId: users.id, name: users.name, posts: sql<number>`count(distinct community_posts.id)`, comments: sql<number>`count(distinct community_replies.id)` }).from(users).leftJoin(communityPosts, eq(communityPosts.userId, users.id)).leftJoin(communityReplies, eq(communityReplies.userId, users.id)).groupBy(users.id, users.name).orderBy(desc(sql`count(distinct community_posts.id) * 3 + count(distinct community_replies.id) * 2`)).limit(8); return rows.map((row, index) => ({ ...row, score: calculateContributionScore(Number(row.posts || 0), Number(row.comments || 0)), position: index + 1 })); }
-export async function listCommunityReplies(postId: number) { const db = await getDb(); if (!db) return []; return db.select({ id: communityReplies.id, postId: communityReplies.postId, body: communityReplies.body, author: users.name, userId: communityReplies.userId, createdAt: communityReplies.createdAt }).from(communityReplies).leftJoin(users, eq(users.id, communityReplies.userId)).where(eq(communityReplies.postId, postId)).orderBy(asc(communityReplies.createdAt)); }
+export async function listCommunityLeaderboard() { const db = await getDb(); if (!db) return []; const rows = await db.select({ userId: users.id, name: users.name, role: users.role, posts: sql<number>`count(distinct community_posts.id)`, comments: sql<number>`count(distinct community_replies.id)` }).from(users).leftJoin(communityPosts, eq(communityPosts.userId, users.id)).leftJoin(communityReplies, eq(communityReplies.userId, users.id)).groupBy(users.id, users.name, users.role).orderBy(desc(sql`count(distinct community_posts.id) * 3 + count(distinct community_replies.id) * 2`)).limit(8); return rows.map((row, index) => ({ ...row, score: calculateContributionScore(Number(row.posts || 0), Number(row.comments || 0)), position: index + 1 })); }
+export async function listCommunityReplies(postId: number) { const db = await getDb(); if (!db) return []; return db.select({ id: communityReplies.id, postId: communityReplies.postId, body: communityReplies.body, author: users.name, authorRole: users.role, userId: communityReplies.userId, createdAt: communityReplies.createdAt }).from(communityReplies).leftJoin(users, eq(users.id, communityReplies.userId)).where(eq(communityReplies.postId, postId)).orderBy(asc(communityReplies.createdAt)); }
 export async function addCommunityReply(userId: number, postId: number, body: string) { const db = await getDb(); if (!db) return undefined; const post = await db.select({ id: communityPosts.id }).from(communityPosts).where(eq(communityPosts.id, postId)).limit(1); if (!post[0]) return undefined; const result = await db.insert(communityReplies).values({ postId, userId, body }); const rows = await db.select().from(communityReplies).where(eq(communityReplies.id, Number(result[0].insertId))).limit(1); return rows[0]; }
-export async function listComments(questionId: number) { const db = await getDb(); if (!db) return []; return db.select().from(questionComments).where(eq(questionComments.questionId, questionId)).orderBy(asc(questionComments.createdAt)); }
+export async function listComments(questionId: number) { const db = await getDb(); if (!db) return []; return db.select({ id: questionComments.id, userId: questionComments.userId, questionId: questionComments.questionId, body: questionComments.body, isPinned: questionComments.isPinned, createdAt: questionComments.createdAt, author: users.name, authorRole: users.role }).from(questionComments).leftJoin(users, eq(users.id, questionComments.userId)).where(eq(questionComments.questionId, questionId)).orderBy(desc(questionComments.isPinned), asc(questionComments.createdAt)); }
 export async function addComment(userId: number, questionId: number, body: string) { const db = await getDb(); if (!db) return undefined; const result = await db.insert(questionComments).values({ userId, questionId, body }); const rows = await db.select().from(questionComments).where(eq(questionComments.id, Number(result[0].insertId))).limit(1); return rows[0]; }
 export async function listGoals(userId: number, layer?: LearningLayer) { const db = await getDb(); if (!db) return []; return db.select({ id: studyGoals.id, userId: studyGoals.userId, goalDate: studyGoals.goalDate, title: studyGoals.title, layer: studyGoals.layer, moduleId: studyGoals.moduleId, moduleTitle: modules.title, activityType: studyGoals.activityType, minutes: studyGoals.minutes, completed: studyGoals.completed, createdAt: studyGoals.createdAt }).from(studyGoals).leftJoin(modules, eq(modules.id, studyGoals.moduleId)).where(layer ? and(eq(studyGoals.userId, userId), eq(studyGoals.layer, layer)) : eq(studyGoals.userId, userId)).orderBy(asc(studyGoals.goalDate)); }
 export async function addGoal(userId: number, goalDate: string, title: string, minutes: number, layer: LearningLayer = "trivia", moduleId?: number, activityType: "aula" | "revisao" | "questoes" = "aula") { const db = await getDb(); if (!db) return undefined; if (moduleId) { const module = (await db.select({ id: modules.id }).from(modules).innerJoin(tracks, eq(tracks.id, modules.trackId)).where(and(eq(modules.id, moduleId), eq(tracks.layer, layer), eq(tracks.exam, "TCU"))).limit(1))[0]; if (!module) return undefined; } const result = await db.insert(studyGoals).values({ userId, goalDate, title, layer, moduleId: moduleId || null, activityType, minutes, completed: 0 }); const rows = await db.select({ id: studyGoals.id, userId: studyGoals.userId, goalDate: studyGoals.goalDate, title: studyGoals.title, layer: studyGoals.layer, moduleId: studyGoals.moduleId, moduleTitle: modules.title, activityType: studyGoals.activityType, minutes: studyGoals.minutes, completed: studyGoals.completed, createdAt: studyGoals.createdAt }).from(studyGoals).leftJoin(modules, eq(modules.id, studyGoals.moduleId)).where(eq(studyGoals.id, Number(result[0].insertId))).limit(1); return rows[0]; }
@@ -260,4 +291,221 @@ export async function touchReminder(reminderId: number) {
   const db = await getDb();
   if (!db) return;
   await db.update(studyReminders).set({ updatedAt: new Date() }).where(eq(studyReminders.id, reminderId));
+}
+
+export async function listProfessorMaterials(layer?: LearningLayer, subjectId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = [];
+  if (layer) conditions.push(eq(professorMaterials.layer, layer));
+  if (subjectId) conditions.push(eq(professorMaterials.subjectId, subjectId));
+  return db
+    .select({
+      id: professorMaterials.id,
+      authorId: professorMaterials.authorId,
+      authorName: users.name,
+      subjectId: professorMaterials.subjectId,
+      subjectName: subjects.name,
+      layer: professorMaterials.layer,
+      kind: professorMaterials.kind,
+      title: professorMaterials.title,
+      description: professorMaterials.description,
+      contentUrl: professorMaterials.contentUrl,
+      pinned: professorMaterials.pinned,
+      source: professorMaterials.source,
+      createdAt: professorMaterials.createdAt,
+    })
+    .from(professorMaterials)
+    .leftJoin(users, eq(users.id, professorMaterials.authorId))
+    .leftJoin(subjects, eq(subjects.id, professorMaterials.subjectId))
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(professorMaterials.pinned), desc(professorMaterials.createdAt))
+    .limit(60);
+}
+
+export async function createProfessorMaterial(input: {
+  authorId: number;
+  subjectId?: number;
+  layer: LearningLayer;
+  kind: "apostila" | "resumo" | "aviso" | "video";
+  title: string;
+  description: string;
+  contentUrl?: string;
+  pinned?: boolean;
+}): Promise<ProfessorMaterial | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.insert(professorMaterials).values({
+    authorId: input.authorId,
+    subjectId: input.subjectId ?? null,
+    layer: input.layer,
+    kind: input.kind,
+    title: input.title,
+    description: input.description,
+    contentUrl: input.contentUrl ?? null,
+    pinned: input.pinned ? 1 : 0,
+    source: "professor",
+    sourceId: null,
+  });
+  const id = Number(result[0].insertId);
+  const rows = await db.select().from(professorMaterials).where(eq(professorMaterials.id, id)).limit(1);
+  return rows[0];
+}
+
+export async function deleteProfessorMaterial(actorId: number, isAdmin: boolean, materialId: number) {
+  const db = await getDb();
+  if (!db) return { success: false };
+  const condition = isAdmin
+    ? eq(professorMaterials.id, materialId)
+    : and(eq(professorMaterials.id, materialId), eq(professorMaterials.authorId, actorId));
+  await db.delete(professorMaterials).where(condition);
+  return { success: true };
+}
+
+export async function setQuestionCommentPinned(commentId: number, pinned: boolean) {
+  const db = await getDb();
+  if (!db) return { success: false };
+  await db.update(questionComments).set({ isPinned: pinned ? 1 : 0 }).where(eq(questionComments.id, commentId));
+  return { success: true, commentId, isPinned: pinned };
+}
+
+export async function getCatalogCounts() {
+  const db = await getDb();
+  if (!db) return { courses: 0, modules: 0, questions: 0, materials: 0 };
+  const [courseCount] = await db.select({ count: sql<number>`count(*)` }).from(tracks);
+  const [moduleCount] = await db.select({ count: sql<number>`count(*)` }).from(modules);
+  const [questionCount] = await db.select({ count: sql<number>`count(*)` }).from(questions);
+  const [materialCount] = await db.select({ count: sql<number>`count(*)` }).from(professorMaterials);
+  return {
+    courses: Number(courseCount?.count || 0),
+    modules: Number(moduleCount?.count || 0),
+    questions: Number(questionCount?.count || 0),
+    materials: Number(materialCount?.count || 0),
+  };
+}
+
+export async function getProfessorDashboardStats() {
+  const db = await getDb();
+  if (!db) {
+    return {
+      totalStudents: 0,
+      activeStudents7d: 0,
+      totalProfessors: 0,
+      totalAttempts: 0,
+      averageAccuracy: 0,
+      layerReadiness: { trivia: 0, "180": 0, "360": 0 } as Record<LearningLayer, number>,
+      subjectPerformance: [] as Array<{ name: string; accuracy: number; totalQuestions: number }>,
+      hardestQuestions: [] as Array<{ id: number; topic: string; subject: string; board: string; difficulty: string; errors: number }>,
+      recentStudentComments: [] as Array<{ id: number; questionId: number; topic: string; author: string; body: string; isPinned: number; createdAt: Date }>,
+      catalog: { courses: 0, modules: 0, questions: 0, materials: 0 },
+    };
+  }
+
+  const allUsers = await db.select({ id: users.id, role: users.role, lastSignedIn: users.lastSignedIn }).from(users);
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const students = allUsers.filter(u => u.role === "user");
+  const activeStudents7d = students.filter(u => new Date(u.lastSignedIn).getTime() >= sevenDaysAgo).length;
+  const totalProfessors = allUsers.filter(u => u.role === "professor" || u.role === "admin").length;
+
+  const attemptRows = await db.select().from(attempts).orderBy(desc(attempts.createdAt)).limit(500);
+  const totalQuestionsAnswered = attemptRows.reduce((sum, r) => sum + r.total, 0);
+  const totalCorrect = attemptRows.reduce((sum, r) => sum + r.correct, 0);
+  const averageAccuracy = totalQuestionsAnswered ? Math.round((totalCorrect / totalQuestionsAnswered) * 100) : 0;
+  const layerReadiness = calculateLayerReadiness(attemptRows);
+
+  const subjectMap = aggregateSubjectBreakdown(attemptRows);
+  const subjectPerformance = Object.entries(subjectMap)
+    .map(([name, val]) => ({
+      name,
+      accuracy: val.total ? Math.round((val.correct / val.total) * 100) : 0,
+      totalQuestions: val.total,
+    }))
+    .sort((a, b) => a.accuracy - b.accuracy);
+
+  const errorCountByQuestion = new Map<number, number>();
+  for (const row of attemptRows) {
+    if (!row.incorrectQuestionIds) continue;
+    try {
+      const ids = JSON.parse(row.incorrectQuestionIds) as unknown[];
+      for (const rawId of ids) {
+        const qId = Number(rawId);
+        if (Number.isInteger(qId) && qId > 0) {
+          errorCountByQuestion.set(qId, (errorCountByQuestion.get(qId) || 0) + 1);
+        }
+      }
+    } catch {
+      // Ignora JSON legado inválido
+    }
+  }
+
+  const topQuestionIds = Array.from(errorCountByQuestion.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([id]) => id);
+
+  let hardestQuestions: Array<{ id: number; topic: string; subject: string; board: string; difficulty: string; errors: number }> = [];
+  if (topQuestionIds.length) {
+    const qRows = await db
+      .select({
+        id: questions.id,
+        topic: questions.topic,
+        board: questions.board,
+        difficulty: questions.difficulty,
+        subject: subjects.name,
+      })
+      .from(questions)
+      .leftJoin(subjects, eq(subjects.id, questions.subjectId))
+      .where(inArray(questions.id, topQuestionIds));
+    hardestQuestions = topQuestionIds
+      .map(id => {
+        const found = qRows.find(r => r.id === id);
+        return found
+          ? {
+              id: found.id,
+              topic: found.topic,
+              subject: found.subject || "Disciplina",
+              board: found.board,
+              difficulty: found.difficulty,
+              errors: errorCountByQuestion.get(id) || 0,
+            }
+          : null;
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }
+
+  const recentCommentsRaw = await db
+    .select({
+      id: questionComments.id,
+      questionId: questionComments.questionId,
+      topic: questions.topic,
+      author: users.name,
+      body: questionComments.body,
+      isPinned: questionComments.isPinned,
+      createdAt: questionComments.createdAt,
+    })
+    .from(questionComments)
+    .innerJoin(questions, eq(questions.id, questionComments.questionId))
+    .leftJoin(users, eq(users.id, questionComments.userId))
+    .orderBy(desc(questionComments.createdAt))
+    .limit(6);
+
+  const recentStudentComments = recentCommentsRaw.map(row => ({
+    ...row,
+    author: row.author || "Aluno Trivia",
+  }));
+
+  const catalog = await getCatalogCounts();
+
+  return {
+    totalStudents: students.length,
+    activeStudents7d,
+    totalProfessors,
+    totalAttempts: attemptRows.length,
+    averageAccuracy,
+    layerReadiness,
+    subjectPerformance,
+    hardestQuestions,
+    recentStudentComments,
+    catalog,
+  };
 }

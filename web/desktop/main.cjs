@@ -1,13 +1,17 @@
 // Main process for the Trivia desktop app (AppImage).
 // Starts the bundled server in dist/index.js and opens the UI in an Electron window.
-const { app, BrowserWindow, dialog } = require("electron");
+const { app, BrowserWindow, dialog, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const http = require("node:http");
 const path = require("node:path");
 
 const isDev = process.env.NODE_ENV === "development";
 const port = Number(process.env.TRIVIA_DESKTOP_PORT || 3789);
-const externalUrl = process.env.TRIVIA_SERVER_URL || "";
+const PRODUCTION_TRIVIA_URL = "https://trivia.kodoo.online";
+const embedLocalServer = process.env.TRIVIA_EMBED_SERVER === "1";
+const externalUrl =
+  process.env.TRIVIA_SERVER_URL ||
+  (!embedLocalServer && (app.isPackaged || !isDev) ? PRODUCTION_TRIVIA_URL : "");
 let serverProcess = null;
 
 function waitForServer(url, child = null, attempts = 80) {
@@ -81,6 +85,17 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
+    try {
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        shell.openExternal(targetUrl);
+      }
+    } catch {
+      // Ignora URLs inválidas
+    }
+    return { action: "deny" };
   });
   await mainWindow.loadURL(url);
   if (isDev) mainWindow.webContents.openDevTools({ mode: "detach" });

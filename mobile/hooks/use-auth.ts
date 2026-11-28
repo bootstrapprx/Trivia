@@ -14,6 +14,7 @@ function toAuthUser(apiUser: Api.ApiUser): Auth.User {
     name: apiUser.name,
     email: apiUser.email,
     loginMethod: apiUser.loginMethod,
+    role: apiUser.role ?? "user",
     lastSignedIn: new Date(apiUser.lastSignedIn),
   };
 }

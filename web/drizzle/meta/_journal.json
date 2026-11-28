@@ -127,6 +127,13 @@
       "when": 1793648312955,
       "tag": "0017_nostalgic_william_stryker",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1795896000000,
+      "tag": "0018_kodoo_professor_integration",
+      "breakpoints": true
     }
   ]
 }

@@ -3,10 +3,10 @@ import { openLmsLogin } from "@/lib/lms-auth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowUpRight, BarChart3, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock3, FileText, Flame, Flag, LayoutGrid, Medal, Menu, MessageCircle, MessageSquare, Play, Plus, Search, Send, ShieldCheck, Sparkles, Target, Timer, Trophy, TrendingUp, Upload, X } from "lucide-react";
+import { ArrowUpRight, BarChart3, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock3, ExternalLink, FileText, Flame, Flag, GraduationCap, LayoutGrid, Medal, Menu, MessageCircle, MessageSquare, Pin, Play, Plus, Search, Send, ShieldCheck, Sparkles, Target, Timer, Trash2, Trophy, TrendingUp, Upload, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-type View = "home" | "route" | "questions" | "mock" | "review" | "tutor" | "stats" | "evolution" | "generator" | "notebook" | "materials" | "calendar" | "notifications" | "community" | "plan" | "share" | "admin";
+type View = "home" | "route" | "questions" | "mock" | "review" | "tutor" | "stats" | "evolution" | "generator" | "notebook" | "materials" | "calendar" | "notifications" | "community" | "plan" | "share" | "professor" | "admin";
 type LearningLayer = "180" | "trivia" | "360";
 const layerMeta: Record<LearningLayer, { label: string; eyebrow: string; title: string; description: string; accent: string }> = {
   "180": { label: "180", eyebrow: "CAMADA 180 · PRÁTICA", title: "Aprofunde a prática.", description: "Questões, revisão e ritmo de prova para transformar base em desempenho.", accent: "pratica" },
@@ -50,10 +50,41 @@ function clearStored(key: StorageKey): void {
 function Mark() { return <div className="editorial-mark"><img src="/trivia-logo.png" alt="Trivia" style={{ width: "100%", height: "100%", objectFit: "contain" }} /></div>; }
 function LayerSwitcher({ value, onChange, unlocked = ["trivia", "180", "360"], readiness = { "180": 0, trivia: 0, "360": 0 } }: { value: LearningLayer; onChange: (value: LearningLayer) => void; unlocked?: LearningLayer[]; readiness?: Record<LearningLayer, number> }) { return <section className="layer-switcher"><div className="layer-switcher-head"><span className="new-kicker">SUA JORNADA TRIVIA</span><small>3 camadas · uma mesma evolução</small></div><div className="layer-tabs">{(["trivia", "180", "360"] as LearningLayer[]).map((key, index) => <button key={key} className={`${value === key ? "active" : ""} layer-${layerMeta[key].accent}`} disabled={!unlocked.includes(key)} onClick={() => { onChange(key); writeStored(STORAGE_KEYS.layer, key); }}><span className="layer-number">0{index + 1}</span><span><b>{layerMeta[key].label}</b><small>{unlocked.includes(key) ? (key === "trivia" ? "Base" : key === "180" ? "Prática" : "Aprovação") : "Bloqueada · conclua a anterior"}</small></span></button>)}</div><div className="layer-readiness">{(["trivia", "180", "360"] as LearningLayer[]).map(key => <span key={key}><b>{layerMeta[key].label}</b><i><em style={{ width: `${readiness[key] || 0}%` }} /></i><small>{readiness[key] || 0}%</small></span>)}</div></section>; }
 
-function exportStudyPdf(title: string, body: string) { const popup = window.open("", "_blank", "width=800,height=700"); if (!popup) return; popup.document.write(`<html><head><title>${title}</title><style>body{font-family:Georgia,serif;padding:40px;color:#243f3a}h1{font-size:28px}p{font:14px Arial;line-height:1.6}</style></head><body><h1>${title}</h1><p>${body}</p><p>Exportado da Trivia para estudo offline.</p></body></html>`); popup.document.close(); popup.focus(); popup.print(); }
+function exportStudyPdf(title: string, body: string) {
+  const popup = window.open("", "_blank", "width=800,height=700");
+  if (!popup) return;
+  const doc = popup.document;
+  doc.title = title;
+  const style = doc.createElement("style");
+  style.textContent = "body{font-family:Georgia,serif;padding:40px;color:#243f3a}h1{font-size:28px}p{font:14px Arial;line-height:1.6;white-space:pre-wrap}";
+  doc.head.replaceChildren(style);
+  const h1 = doc.createElement("h1");
+  h1.textContent = title;
+  const content = doc.createElement("p");
+  content.textContent = body;
+  const footer = doc.createElement("p");
+  footer.textContent = "Exportado da Trivia para estudo offline.";
+  doc.body.replaceChildren(h1, content, footer);
+  popup.focus();
+  popup.print();
+}
 function NotificationCenter({ onChange }: { onChange?: (view: View) => void }) { const { user } = useAuth(); const query = trpc.notifications.list.useQuery(undefined, { enabled: Boolean(user) }); const markRead = trpc.notifications.markRead.useMutation({ onSuccess: () => query.refetch() }); const [open, setOpen] = useState(false); const unread = (query.data || []).filter(item => !item.readAt).length; const label = (type: string) => type === "comment" ? "Comentário" : type === "reaction" ? "Reação" : type === "layer_progress" ? "Próximo desbloqueio" : "Moderação"; return <div className="notification-center"><button onClick={() => { setOpen(!open); if (!open && unread) markRead.mutate(); }}><Bell size={16} />{unread > 0 && <i />}</button>{open && <div className="notification-popover"><b>{unread ? `${unread} novidades` : "Notificações"}</b>{(query.data || []).slice(0, 5).map(item => <p key={item.id}><strong>{label(item.type)}</strong> · {item.message}</p>)}{!query.data?.length && <p>Você está em dia.</p>}{onChange && <button className="notification-history-link" onClick={() => { setOpen(false); onChange("notifications"); }}>Ver histórico e preferências <ArrowUpRight size={13} /></button>}</div>}</div>; }
 function FocusTimer() { const [seconds, setSeconds] = useState(25 * 60); const [running, setRunning] = useState(false); useEffect(() => { if (!running) return; const id = window.setInterval(() => setSeconds(value => value > 0 ? value - 1 : 25 * 60), 1000); return () => window.clearInterval(id); }, [running]); const mins = String(Math.floor(seconds / 60)).padStart(2, "0"); const secs = String(seconds % 60).padStart(2, "0"); return <div className="pomodoro-card"><div><span className="new-kicker">POMODORO · FOCO</span><strong>{mins}:{secs}</strong><small>Uma sessão sem distrações.</small></div><button onClick={() => setRunning(!running)}>{running ? "Pausar" : "Começar"}</button><button className="pomodoro-reset" onClick={() => { setRunning(false); setSeconds(25 * 60); }}>↺</button></div>; }
-function Shell({ active, onChange, layer, onLayerChange, children }: { active: View; onChange: (v: View) => void; layer: LearningLayer; onLayerChange: (value: LearningLayer) => void; children: React.ReactNode }) { const { user } = useAuth(); const [open, setOpen] = useState(false); const [dark, setDark] = useState(() => typeof window !== "undefined" && readStoredString(STORAGE_KEYS.theme) === "dark"); const toggleTheme = () => setDark(value => { const next = !value; writeStored(STORAGE_KEYS.theme, next ? "dark" : "light"); return next; }); return <div className={`new-shell ${dark ? "dark-mode" : ""}`}><aside className={`new-rail ${open ? "open" : ""}`}><div className="rail-brand"><Mark /><span>Trivia</span><small>uma via para cada conquista</small></div><div className="rail-section">ESTAÇÃO DE ESTUDO</div><div className="rail-layer"><span>CAMADA ATIVA</span><b>{layerMeta[layer].label}</b><small>{layer === "trivia" ? "Base" : layer === "180" ? "Prática" : "Aprovação"}</small></div><div className="rail-user"><span>{user?.name?.[0] || "M"}</span><div><b>{user?.name?.split(" ")[0] || "Mariana"}</b><small>TCU · Auditoria</small></div></div><nav>{(user?.role === "admin" ? [...nav, { id: "admin" as View, label: "Administração", icon: ShieldCheck }] : nav).map(item => { const Icon = item.icon; return <button key={item.id} className={active === item.id ? "active" : ""} onClick={() => { onChange(item.id); setOpen(false); }}><Icon size={17} /><span>{item.label}</span>{item.id === "review" && <i />}</button>; })}</nav><div className="rail-bottom"><button onClick={() => onChange("tutor")}><MessageCircle size={17} /><span>Tutor de estudos</span></button><div className="rail-streak"><Flame size={16} /><div><b>12 dias</b><small>de consistência</small></div></div><button className="rail-signin" onClick={() => user ? undefined : openLmsLogin()}><span className="avatar">{user?.name?.[0] || "M"}</span><span><b>{user?.name || "Mariana Costa"}</b><small>{user ? "Plano Pro" : "Entrar na conta"}</small></span><ArrowUpRight size={14} /></button></div></aside>{open && <button className="rail-overlay" onClick={() => setOpen(false)} /> }<main className="new-main"><header className="new-header"><button className="mobile-trigger" onClick={() => setOpen(true)}><Menu size={20} /></button><div className="new-breadcrumb"><span>TRIVIA</span><ChevronRight size={13} /><b>{nav.find(n => n.id === active)?.label || "Tutor"}</b></div><div className="header-tools"><button className="header-search"><Search size={16} /><span>Buscar no acervo</span><kbd>⌘ K</kbd></button><button className="bell"><Bell size={17} /><i /></button><button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar modo escuro">{dark ? "☼" : "◐"}</button><span className="header-avatar">{user?.name?.[0] || "M"}</span></div></header>{children}</main></div>; }
+function Shell({ active, onChange, layer, onLayerChange, children }: { active: View; onChange: (v: View) => void; layer: LearningLayer; onLayerChange: (value: LearningLayer) => void; children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(() => typeof window !== "undefined" && readStoredString(STORAGE_KEYS.theme) === "dark");
+  const toggleTheme = () => setDark(value => { const next = !value; writeStored(STORAGE_KEYS.theme, next ? "dark" : "light"); return next; });
+  const isProfessorOrAdmin = user?.role === "professor" || user?.role === "admin";
+  const roleNav = [
+    ...nav,
+    ...(isProfessorOrAdmin ? [{ id: "professor" as View, label: "Painel do Professor", icon: GraduationCap }] : []),
+    ...(user?.role === "admin" ? [{ id: "admin" as View, label: "Administração", icon: ShieldCheck }] : []),
+  ];
+  const roleBadgeLabel = user?.role === "admin" ? "Professor · Admin" : user?.role === "professor" ? "Professor · Trivia" : "TCU · Auditoria";
+  const activeLabel = roleNav.find(n => n.id === active)?.label || "Tutor";
+  return <div className={`new-shell ${dark ? "dark-mode" : ""}`}><aside className={`new-rail ${open ? "open" : ""}`}><div className="rail-brand"><Mark /><span>Trivia</span><small>uma via para cada conquista</small></div><div className="rail-section">ESTAÇÃO DE ESTUDO</div><div className="rail-layer"><span>CAMADA ATIVA</span><b>{layerMeta[layer].label}</b><small>{layer === "trivia" ? "Base" : layer === "180" ? "Prática" : "Aprovação"}</small></div><div className="rail-user"><span>{user?.name?.[0] || "M"}</span><div><b>{user?.name?.split(" ")[0] || "Mariana"}</b><small>{roleBadgeLabel}</small></div></div><nav>{roleNav.map(item => { const Icon = item.icon; return <button key={item.id} className={active === item.id ? "active" : ""} onClick={() => { onChange(item.id); setOpen(false); }}><Icon size={17} /><span>{item.label}</span>{item.id === "review" && <i />}</button>; })}</nav><div className="rail-bottom"><button onClick={() => onChange("tutor")}><MessageCircle size={17} /><span>Tutor de estudos</span></button><div className="rail-streak"><Flame size={16} /><div><b>12 dias</b><small>de consistência</small></div></div><button className="rail-signin" onClick={() => user ? (isProfessorOrAdmin ? onChange("professor") : undefined) : openLmsLogin()}><span className="avatar">{user?.name?.[0] || "M"}</span><span><b>{user?.name || "Mariana Costa"}</b><small>{user ? (isProfessorOrAdmin ? "Acesso Professor · Painel" : "Plano Pro") : "Entrar na conta"}</small></span><ArrowUpRight size={14} /></button></div></aside>{open && <button className="rail-overlay" onClick={() => setOpen(false)} /> }<main className="new-main"><header className="new-header"><button className="mobile-trigger" onClick={() => setOpen(true)}><Menu size={20} /></button><div className="new-breadcrumb"><span>TRIVIA</span><ChevronRight size={13} /><b>{activeLabel}</b></div><div className="header-tools">{isProfessorOrAdmin && <button className="period-chip" onClick={() => onChange(active === "professor" ? "home" : "professor")}>{active === "professor" ? "Minha página pessoal" : "Painel do Professor"}</button>}<button className="header-search"><Search size={16} /><span>Buscar no acervo</span><kbd>⌘ K</kbd></button><button className="bell"><Bell size={17} /><i /></button><button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar modo escuro">{dark ? "☼" : "◐"}</button><span className="header-avatar">{user?.name?.[0] || "M"}</span></div></header>{children}</main></div>;
+}
 function Header({ kicker, title, description, action }: { kicker: string; title: React.ReactNode; description: string; action?: React.ReactNode }) { return <div className="new-page-head"><div><div className="new-kicker">{kicker}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>; }
 function DashboardView({ onChange, layer, onLayerChange, unlocked, readiness }: { onChange: (v: View) => void; layer: LearningLayer; onLayerChange: (value: LearningLayer) => void; unlocked: LearningLayer[]; readiness: Record<LearningLayer, number> }) {
   const { user } = useAuth();
@@ -94,6 +125,8 @@ function RouteView({ onChange, layer }: { onChange: (v: View) => void; layer: Le
   return <div className="new-page"><Header kicker="MINHA ROTA · TCU" title="O caminho até a prova." description={track.data?.track?.description || "Uma sequência pensada para transformar conteúdo em segurança."} action={<Button className="new-primary" onClick={() => onChange("questions")}><CircleHelp size={16} /> Praticar questões</Button>} /><div className="route-intro"><div className="route-intro-main"><span className="route-label"><span /> TRILHA PRINCIPAL</span><h2>{track.data?.track?.title || "Carregando trilha curricular..."}</h2><p>{modules.length} módulos <b>·</b> {Math.floor(totalMinutes / 60)}h {totalMinutes % 60}min de conteúdo</p><Progress value={routePercent} /></div><div className="route-intro-score"><b>{routePercent}%</b><small>da rota concluída</small></div></div><div className="module-rail">{modules.map((m: any, i: number) => <button key={m.id} className={`module-card ${i < completedModules ? "done" : i === completedModules ? "current" : ""}`} onClick={() => i === completedModules && onChange("tutor")}><span className="module-step">{i < completedModules ? <Check size={15} /> : String(i + 1).padStart(2, "0")}</span><span><small>{i < completedModules ? "CONCLUÍDO" : i === completedModules ? "AGORA" : "A SEGUIR"} · {m.type}</small><b>{m.title}</b><em><Clock3 size={12} /> {m.durationMinutes} min</em></span><ChevronRight size={18} /></button>)}</div>{!modules.length && <div className="materials-empty"><BookOpen size={22} /><b>Catálogo em preparação.</b><p>Os módulos curriculares aparecerão aqui assim que a trilha estiver disponível.</p></div>}</div>;
 }
 function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
+  const { user } = useAuth();
+  const isProfessor = user?.role === "professor" || user?.role === "admin";
   const query = trpc.content.questions.useQuery({});
   const subjectsQuery = trpc.materials.subjects.useQuery();
   const review = trpc.review.add.useMutation();
@@ -102,6 +135,7 @@ function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
   const [answered, setAnswered] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const addComment = trpc.comments.add.useMutation({ onSuccess: () => { commentsQuery.refetch(); setComment(""); } });
+  const pinComment = trpc.professor.pinComment.useMutation({ onSuccess: () => commentsQuery.refetch() });
   const [board, setBoard] = useState("Todas");
   const [subject, setSubject] = useState("Todas");
   const [difficulty, setDifficulty] = useState("Todas");
@@ -109,7 +143,7 @@ function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
   const commentsQuery = trpc.comments.list.useQuery({ questionId: Number(filteredList[selected]?.id || 0) }, { enabled: Boolean(filteredList[selected]?.id) });
   const q: any = filteredList[selected] || filteredList[0];
   const submitComment = () => { if (q?.id && comment.trim()) addComment.mutate({ questionId: q.id, body: comment.trim() }); };
-  return <div className="new-page"><Header kicker="BANCO DE QUESTÕES" title="Treine com intenção." description="Questões reais por banca, disciplina e dificuldade, com explicação para cada alternativa." action={<Button className="new-primary" onClick={() => onChange("mock")}><Timer size={16} /> Simulado rápido</Button>} /><div className="advanced-filters"><span>FILTRAR POR</span><select value={board} onChange={e => { setBoard(e.target.value); setSelected(0); }}><option>Todas</option><option>CEBRASPE</option><option>FGV</option><option>FCC</option><option>VUNESP</option></select><select value={subject} onChange={e => { setSubject(e.target.value); setSelected(0); }}><option>Todas</option>{(subjectsQuery.data || []).map(item => <option key={item.id}>{item.name}</option>)}</select><select value={difficulty} onChange={e => { setDifficulty(e.target.value); setSelected(0); }}><option>Todas</option><option>Básica</option><option>Intermediária</option><option>Avançada</option></select></div><div className="questions-layout">{filteredList.length ? <><aside className="question-index"><div className="index-top"><b>{filteredList.length}</b><span>questões neste filtro</span></div>{filteredList.map((item: any, i: number) => <button key={item.id} className={i === selected ? "selected" : ""} onClick={() => { setSelected(i); setAnswered(null); }}><small>0{i + 1} · {item.subject}</small><b>{item.topic}</b></button>)}</aside><section className="question-paper"><div className="paper-meta"><span>{q?.subject}</span><small>QUESTÃO {String(q?.id).padStart(3, "0")} · {q?.board} · {q?.difficulty}</small></div><h2>{q?.prompt}</h2><div className="answers">{q?.options.map((option: string, i: number) => <button key={option} className={`${answered !== null && i === q.answer ? "correct" : ""} ${answered === i && i !== q.answer ? "wrong" : ""}`} onClick={() => setAnswered(i)}><i>{String.fromCharCode(65 + i)}</i><span>{option}</span>{answered !== null && i === q.answer && <Check size={17} />}</button>)}</div>{answered !== null && <div className={`answer-note ${answered === q.answer ? "right" : "wrong-note"}`}><b>{answered === q.answer ? "Você acertou." : "Vale revisar."}</b><p>{q.explanation}</p><button onClick={() => { review.mutate({ questionId: q.id }); onChange("review"); }}>Salvar na revisão <Plus size={14} /></button></div>}<div className="paper-footer"><span><Clock3 size={14} /> tempo médio 1min 20s</span><span><Trophy size={14} /> vale 10 pontos</span></div><div className="question-comments"><div className="section-head"><div><span className="new-kicker">COMUNIDADE</span><h3>Dicas e mnemônicos</h3></div><span>{commentsQuery.data?.length || 0} contribuições</span></div>{commentsQuery.data?.length ? commentsQuery.data.map(item => <p key={item.id}><b>Aluno Trivia</b>{item.body}</p>) : <p>Seja o primeiro a registrar uma dica para esta questão.</p>}<div className="comment-form"><input value={comment} onChange={e => setComment(e.target.value)} placeholder="Compartilhe uma dica para esta questão..." /><button onClick={submitComment} disabled={addComment.isPending}><Send size={15} /></button></div></div></section></> : <div className="materials-empty"><CircleHelp size={22} /><b>Nenhuma questão encontrada.</b><p>Ajuste os filtros ou aguarde o carregamento do catálogo.</p></div>}</div></div>;
+  return <div className="new-page"><Header kicker="BANCO DE QUESTÕES" title="Treine com intenção." description="Questões reais por banca, disciplina e dificuldade, com explicação para cada alternativa." action={<Button className="new-primary" onClick={() => onChange("mock")}><Timer size={16} /> Simulado rápido</Button>} /><div className="advanced-filters"><span>FILTRAR POR</span><select value={board} onChange={e => { setBoard(e.target.value); setSelected(0); }}><option>Todas</option><option>CEBRASPE</option><option>FGV</option><option>FCC</option><option>VUNESP</option></select><select value={subject} onChange={e => { setSubject(e.target.value); setSelected(0); }}><option>Todas</option>{(subjectsQuery.data || []).map(item => <option key={item.id}>{item.name}</option>)}</select><select value={difficulty} onChange={e => { setDifficulty(e.target.value); setSelected(0); }}><option>Todas</option><option>Básica</option><option>Intermediária</option><option>Avançada</option></select></div><div className="questions-layout">{filteredList.length ? <><aside className="question-index"><div className="index-top"><b>{filteredList.length}</b><span>questões neste filtro</span></div>{filteredList.map((item: any, i: number) => <button key={item.id} className={i === selected ? "selected" : ""} onClick={() => { setSelected(i); setAnswered(null); }}><small>0{i + 1} · {item.subject}</small><b>{item.topic}</b></button>)}</aside><section className="question-paper"><div className="paper-meta"><span>{q?.subject}</span><small>QUESTÃO {String(q?.id).padStart(3, "0")} · {q?.board} · {q?.difficulty}</small></div><h2>{q?.prompt}</h2><div className="answers">{q?.options.map((option: string, i: number) => <button key={option} className={`${answered !== null && i === q.answer ? "correct" : ""} ${answered === i && i !== q.answer ? "wrong" : ""}`} onClick={() => setAnswered(i)}><i>{String.fromCharCode(65 + i)}</i><span>{option}</span>{answered !== null && i === q.answer && <Check size={17} />}</button>)}</div>{answered !== null && <div className={`answer-note ${answered === q.answer ? "right" : "wrong-note"}`}><b>{answered === q.answer ? "Você acertou." : "Vale revisar."}</b><p>{q.explanation}</p><button onClick={() => { review.mutate({ questionId: q.id }); onChange("review"); }}>Salvar na revisão <Plus size={14} /></button></div>}<div className="paper-footer"><span><Clock3 size={14} /> tempo médio 1min 20s</span><span><Trophy size={14} /> vale 10 pontos</span></div><div className="question-comments"><div className="section-head"><div><span className="new-kicker">COMUNIDADE & PROFESSORES</span><h3>Dicas, resoluções e mnemônicos</h3></div><span>{commentsQuery.data?.length || 0} contribuições</span></div>{commentsQuery.data?.length ? commentsQuery.data.map((item: any) => <p key={item.id}><b>{item.author || "Aluno Trivia"}{(item.authorRole === "professor" || item.authorRole === "admin") ? " · Professor" : ""}{item.isPinned ? " · ★ Resolução fixada" : ""}</b>{item.body}{isProfessor && <button className="under-link" style={{ marginLeft: 8 }} onClick={() => pinComment.mutate({ commentId: item.id, pinned: !item.isPinned })}>{item.isPinned ? "Desafixar" : "Fixar explicação"}</button>}</p>) : <p>Seja o primeiro a registrar uma dica para esta questão.</p>}<div className="comment-form"><input value={comment} onChange={e => setComment(e.target.value)} placeholder={isProfessor ? "Registrar resolução ou dica como Professor..." : "Compartilhe uma dica para esta questão..."} /><button onClick={submitComment} disabled={addComment.isPending}><Send size={15} /></button></div></div></section></> : <div className="materials-empty"><CircleHelp size={22} /><b>Nenhuma questão encontrada.</b><p>Ajuste os filtros ou aguarde o carregamento do catálogo.</p></div>}</div></div>;
 }
 function MockView({ layer }: { layer: LearningLayer }) {
   const attempt = trpc.attempts.record.useMutation();
@@ -212,12 +246,13 @@ function CommunityView() {
   const board = leaderboard.data?.length ? leaderboard.data : [{ position: 1, name: "Camila R.", posts: 18, comments: 31, score: 116 }, { position: 2, name: "Rafael M.", posts: 14, comments: 24, score: 90 }, { position: 3, name: "Você", posts: 8, comments: 12, score: 48 }];
   const publish = () => { if (!draft.trim() || create.isPending) return; create.mutate({ title: "Nova contribuição da comunidade", body: draft.trim(), tag: "Dica de estudo" }); };
   const publishReply = () => { if (!replyDraft.trim() || expanded === null || typeof expanded !== "number" || reply.isPending) return; reply.mutate({ postId: expanded, body: replyDraft.trim() }); };
-  return <div className="new-page"><Header kicker="COMUNIDADE TRIVIA" title="Ninguém estuda sozinho." description="Tire dúvidas, compartilhe materiais e encontre quem está atravessando a mesma rota." /><div className="community-layout"><section className="community-feed"><div className="community-compose"><textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder={user ? "Compartilhe uma dúvida, dica ou material..." : "Entre para publicar na comunidade..."} /><button className="new-primary" onClick={publish} disabled={!user}>{create.isPending ? "Publicando..." : "Publicar contribuição"}</button></div>{posts.map((post: any) => { const isOpen = expanded === post.id; return <article className="community-post" key={post.id || post.title}><div className="post-avatar">{post.author[0]}</div><div className="post-body"><small>{post.author} · contribuição da comunidade</small><h3>{post.title}</h3><p>{post.body}</p><div className="post-meta"><span>{post.tag} · {post.replyCount} respostas</span><button className="under-link" onClick={() => { setExpanded(typeof post.id === "number" ? (isOpen ? null : post.id) : null); setReplyDraft(""); }}>{isOpen ? "Fechar conversa" : "Ver conversa"} <MessageCircle size={14} /></button></div>{isOpen && <div className="community-replies"><div className="reply-list">{replies.data?.length ? replies.data.map(item => <p key={item.id}><b>{item.author || "Aluno Trivia"}</b>{item.body}</p>) : <p className="reply-empty">Ainda não há respostas. Seja o primeiro a contribuir.</p>}</div>{user ? <div className="comment-form"><input value={replyDraft} onChange={e => setReplyDraft(e.target.value)} placeholder="Escreva uma resposta útil..." /><button onClick={publishReply} disabled={reply.isPending}><Send size={15} /></button></div> : <small>Entre na conta para responder.</small>}</div>}</div></article>; })}</section><aside className="community-aside"><span className="new-kicker">RANKING DE CONTRIBUIÇÃO</span><h3>Quem faz a comunidade avançar.</h3><p>Pontuação por posts publicados e respostas úteis. Quanto mais você ajuda, mais sobe.</p><div className="leaderboard">{board.slice(0, 5).map((item: any) => <div className={`leaderboard-row ${item.name === "Você" ? "current" : ""}`} key={`${item.position}-${item.name}`}><span className="leaderboard-position">{item.position === 1 ? <Medal size={16} /> : `0${item.position}`}</span><span><b>{item.name || "Aluno Trivia"}</b><small>{item.posts} posts · {item.comments} respostas</small></span><strong>{item.score} pts</strong></div>)}</div><h3>Em alta</h3><p>Direito Constitucional, Português e controle externo estão entre os tópicos mais discutidos.</p></aside></div></div>;
+  return <div className="new-page"><Header kicker="COMUNIDADE TRIVIA" title="Ninguém estuda sozinho." description="Tire dúvidas, compartilhe materiais e encontre quem está atravessando a mesma rota." /><div className="community-layout"><section className="community-feed"><div className="community-compose"><textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder={user ? "Compartilhe uma dúvida, dica ou material..." : "Entre para publicar na comunidade..."} /><button className="new-primary" onClick={publish} disabled={!user}>{create.isPending ? "Publicando..." : "Publicar contribuição"}</button></div>{posts.map((post: any) => { const isOpen = expanded === post.id; const postProf = post.authorRole === "professor" || post.authorRole === "admin"; return <article className="community-post" key={post.id || post.title}><div className="post-avatar">{post.author[0]}</div><div className="post-body"><small>{post.author}{postProf ? " · Professor Trivia" : " · contribuição da comunidade"}</small><h3>{post.title}</h3><p>{post.body}</p><div className="post-meta"><span>{post.tag} · {post.replyCount} respostas</span><button className="under-link" onClick={() => { setExpanded(typeof post.id === "number" ? (isOpen ? null : post.id) : null); setReplyDraft(""); }}>{isOpen ? "Fechar conversa" : "Ver conversa"} <MessageCircle size={14} /></button></div>{isOpen && <div className="community-replies"><div className="reply-list">{replies.data?.length ? replies.data.map((item: any) => <p key={item.id}><b>{item.author || "Aluno Trivia"}{(item.authorRole === "professor" || item.authorRole === "admin") ? " · Professor" : ""}</b>{item.body}</p>) : <p className="reply-empty">Ainda não há respostas. Seja o primeiro a contribuir.</p>}</div>{user ? <div className="comment-form"><input value={replyDraft} onChange={e => setReplyDraft(e.target.value)} placeholder="Escreva uma resposta útil..." /><button onClick={publishReply} disabled={reply.isPending}><Send size={15} /></button></div> : <small>Entre na conta para responder.</small>}</div>}</div></article>; })}</section><aside className="community-aside"><span className="new-kicker">RANKING DE CONTRIBUIÇÃO</span><h3>Quem faz a comunidade avançar.</h3><p>Pontuação por posts publicados e respostas úteis. Quanto mais você ajuda, mais sobe.</p><div className="leaderboard">{board.slice(0, 5).map((item: any) => <div className={`leaderboard-row ${item.name === "Você" ? "current" : ""}`} key={`${item.position}-${item.name}`}><span className="leaderboard-position">{item.position === 1 ? <Medal size={16} /> : `0${item.position}`}</span><span><b>{item.name || "Aluno Trivia"}</b><small>{item.posts} posts · {item.comments} respostas</small></span><strong>{item.score} pts</strong></div>)}</div><h3>Em alta</h3><p>Direito Constitucional, Português e controle externo estão entre os tópicos mais discutidos.</p></aside></div></div>;
 }
 function MaterialsView() {
   const { user } = useAuth();
   const subjectsQuery = trpc.materials.subjects.useQuery();
   const materials = trpc.materials.list.useQuery(undefined, { enabled: Boolean(user) });
+  const recommended = trpc.materials.recommended.useQuery({});
   const upload = trpc.materials.upload.useMutation({ onSuccess: () => { materials.refetch(); setFile(null); setTitle(""); } });
   const [subjectId, setSubjectId] = useState("");
   const [title, setTitle] = useState("");
@@ -225,7 +260,7 @@ function MaterialsView() {
   const [error, setError] = useState("");
   const subjectOptions = subjectsQuery.data?.length ? subjectsQuery.data : [{ id: 1, name: "Direito Constitucional" }, { id: 2, name: "Português" }, { id: 3, name: "Raciocínio Lógico" }];
   const sendFile = () => { setError(""); if (!file || !subjectId || !title.trim()) { setError("Preencha o título, a disciplina e escolha um PDF."); return; } if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf")) { setError("Envie somente arquivos PDF."); return; } if (file.size > 5 * 1024 * 1024) { setError("O resumo deve ter no máximo 5 MB."); return; } const reader = new FileReader(); reader.onload = () => { const base64 = String(reader.result || ""); upload.mutate({ subjectId: Number(subjectId), title: title.trim(), fileName: file.name, fileType: "application/pdf", fileBase64: base64 }); }; reader.readAsDataURL(file); };
-  return <div className="new-page"><Header kicker="BIBLIOTECA PESSOAL" title="Seus resumos, na sua rota." description="Envie materiais em PDF, vincule cada um à disciplina certa e encontre tudo no momento da revisão." /><div className="materials-layout"><section className="material-upload-card"><span className="route-label"><span /> NOVO MATERIAL</span><h2>Adicione um resumo à sua biblioteca.</h2><p>Arquivos de até 5 MB ficam disponíveis para estudo offline dentro da sua rota.</p><label>Título do resumo<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Ex.: Mapa mental — Organização do Estado" /></label><label>Disciplina<select value={subjectId} onChange={e => setSubjectId(e.target.value)}><option value="">Selecione uma disciplina</option>{subjectOptions.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><label className="file-drop"><Upload size={18} /><span>{file ? file.name : "Escolha um PDF do seu dispositivo"}<small>PDF · até 5 MB</small></span><input type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></label>{error && <p className="form-error">{error}</p>}<button className="new-primary" onClick={sendFile} disabled={upload.isPending}>{upload.isPending ? "Enviando resumo..." : "Salvar na biblioteca"} <ArrowUpRight size={15} /></button></section><section className="materials-list"><div className="section-head"><div><span className="new-kicker">MEUS ARQUIVOS</span><h3>Revisão feita sob medida.</h3></div><span className="material-count">{materials.data?.length || 0} PDFs</span></div>{materials.data?.length ? materials.data.map(material => <a className="material-row" href={material.fileUrl} target="_blank" rel="noreferrer" key={material.id}><span className="material-icon"><FileText size={17} /></span><span><b>{material.title}</b><small>{material.subject || "Disciplina"} · {(material.fileSize / 1024 / 1024).toFixed(1)} MB</small></span><ArrowUpRight size={15} /></a>) : <div className="materials-empty"><FileText size={22} /><b>Sua biblioteca começa aqui.</b><p>Envie o primeiro resumo para encontrá-lo junto da disciplina correspondente.</p></div>}</section></div></div>;
+  return <div className="new-page"><Header kicker="BIBLIOTECA PESSOAL & CURADORIA" title="Seus resumos, na sua rota." description="Envie materiais em PDF, vincule cada um à disciplina certa e consulte apostilas e orientações publicadas pelos professores." />{(recommended.data?.length || 0) > 0 && <section className="moderation-panel" style={{ marginBottom: 24 }}><div className="section-head"><div><span className="new-kicker">CURADORIA DOS PROFESSORES</span><h3>Apostilas, avisos e guias recomendados</h3></div><span className="period-chip">{recommended.data?.length || 0} materiais</span></div><div className="materials-list">{(recommended.data || []).map((item: any) => <article className="material-row" key={item.id}><span className="material-icon"><GraduationCap size={17} /></span><span style={{ flex: 1 }}><b>{item.title}{item.pinned ? " · ★ Destaque" : ""}</b><small>{item.subjectName || "Geral"} · Camada {String(item.layer).toUpperCase()} · {item.kind}</small><p style={{ margin: "4px 0 0", fontSize: 13 }}>{item.description}</p></span>{item.contentUrl && <a className="under-link" href={item.contentUrl} target="_blank" rel="noreferrer">Abrir <ExternalLink size={14} /></a>}</article>)}</div></section>}<div className="materials-layout"><section className="material-upload-card"><span className="route-label"><span /> NOVO MATERIAL</span><h2>Adicione um resumo à sua biblioteca.</h2><p>Arquivos de até 5 MB ficam disponíveis para estudo offline dentro da sua rota.</p><label>Título do resumo<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Ex.: Mapa mental — Organização do Estado" /></label><label>Disciplina<select value={subjectId} onChange={e => setSubjectId(e.target.value)}><option value="">Selecione uma disciplina</option>{subjectOptions.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><label className="file-drop"><Upload size={18} /><span>{file ? file.name : "Escolha um PDF do seu dispositivo"}<small>PDF · até 5 MB</small></span><input type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></label>{error && <p className="form-error">{error}</p>}<button className="new-primary" onClick={sendFile} disabled={upload.isPending}>{upload.isPending ? "Enviando resumo..." : "Salvar na biblioteca"} <ArrowUpRight size={15} /></button></section><section className="materials-list"><div className="section-head"><div><span className="new-kicker">MEUS ARQUIVOS</span><h3>Revisão feita sob medida.</h3></div><span className="material-count">{materials.data?.length || 0} PDFs</span></div>{materials.data?.length ? materials.data.map(material => <a className="material-row" href={material.fileUrl} target="_blank" rel="noreferrer" key={material.id}><span className="material-icon"><FileText size={17} /></span><span><b>{material.title}</b><small>{material.subject || "Disciplina"} · {(material.fileSize / 1024 / 1024).toFixed(1)} MB</small></span><ArrowUpRight size={15} /></a>) : <div className="materials-empty"><FileText size={22} /><b>Sua biblioteca começa aqui.</b><p>Envie o primeiro resumo para encontrá-lo junto da disciplina correspondente.</p></div>}</section></div></div>;
 }
 function AdaptivePlanView({ layer }: { layer: LearningLayer }) { const tutor = trpc.tutor.ask.useMutation(); const attempts = trpc.attempts.list.useQuery({ layer }); const average = attempts.data?.length ? Math.round(attempts.data.reduce((sum, item) => sum + item.correct / item.total * 100, 0) / attempts.data.length) : 0; const [plan, setPlan] = useState<string[]>(layer === "180" ? ["Fundamentos de Direito Constitucional · 25 min", "Português essencial · 25 min", "Revisão da semana · 15 min"] : layer === "trivia" ? ["Sprint de 15 questões · Constitucional", "Desafio de Português · 15 min", "Simulado relâmpago · 25 min"] : ["Revisar Direito Constitucional · 25 min", "Resolver 15 questões de Português", "Simulado misto · 40 min"]); const generate = async () => { try { const result = await tutor.mutateAsync({ question: `Estou na camada ${layer}. Com base no meu aproveitamento médio de ${average}%, crie um plano de estudos adaptativo para os próximos 7 dias, priorizando as atividades adequadas a esta camada.` }); setPlan([result.answer, "Revisão espaçada das questões erradas", "Simulado de consolidação · 40 min"]); } catch { setPlan(["Reforçar Direito Constitucional · 25 min", "Resolver 15 questões da disciplina mais fraca", "Simulado misto e revisão dos erros"]); } }; return <div className="new-page"><Header kicker="PLANO ADAPTATIVO COM IA" title="Seu plano acompanha sua evolução." description="A IA reorganiza a próxima semana a partir do que seus simulados revelam." action={<Button className="new-primary" onClick={generate}><Sparkles size={16} /> Recalcular plano</Button>} /><div className="adaptive-hero"><span className="route-label"><span /> LEITURA DO SEU DESEMPENHO</span><h2>Você está forte em Português. O próximo ganho está em Constitucional.</h2><p>Seu plano foi ajustado para equilibrar revisão, prática e um simulado de consolidação.</p></div><div className="plan-list">{plan.map((item, i) => <div key={i}><span>0{i + 1}</span><b>{item}</b><small>{i === 2 ? "sexta · 40 min" : "próxima sessão · 25 min"}</small></div>)}</div></div>; }
 async function generateShareCard(kind: "result" | "progress", payload: { score: number; correct: number; total: number; title: string; minutes: number; streak: number }, format: "story" | "linkedin" | "whatsapp" | "twitter", theme: "editorial" | "celebratory" | "minimal" | "achievement" | "ranking" | "seasonal", customMessage: string, primaryColor: string, accentColor: string) {
@@ -249,7 +284,309 @@ async function generateShareCard(kind: "result" | "progress", payload: { score: 
 }
 
 function FeedPost({ post, user, reactPost }: { post: any; user: any; reactPost: any }) { const comments = trpc.shareCards.comments.useQuery({ postId: post.id }); const add = trpc.shareCards.comment.useMutation({ onSuccess: () => { comments.refetch(); setDraft(""); setReplyTo(undefined); } }); const report = trpc.shareCards.report.useMutation({ onSuccess: () => setReported(true) }); const [draft, setDraft] = useState(""); const [show, setShow] = useState(false); const [replyTo, setReplyTo] = useState<number>(); const [reported, setReported] = useState(false); return <article><img src={post.imageData} alt={`Card público de ${post.title}`} /><div><b>{post.title}</b><small>{post.score}% de acerto · {post.streak} dias</small><div className="feed-actions"><button onClick={() => user ? reactPost.mutate({ postId: post.id, type: "like" }) : openLmsLogin()}>♥ {post.likes}</button><button onClick={() => user ? reactPost.mutate({ postId: post.id, type: "celebrate" }) : openLmsLogin()}>✦ {post.celebrates}</button><button onClick={() => setShow(!show)}><MessageSquare size={12} /> {comments.data?.length || 0}</button><button onClick={() => user ? report.mutate({ postId: post.id, reason: "Conteúdo inadequado" }) : openLmsLogin()}><Flag size={12} /> {reported ? "Enviada" : "Denunciar"}</button></div>{show && <div className="feed-comments">{comments.data?.map(item => <div className={`feed-comment ${item.parentId ? "nested" : ""}`} key={item.id}><p><b>{item.author || "Aluno"}</b>{item.body}</p>{user && <button className="reply-link" onClick={() => { setReplyTo(item.id); setDraft(`@${(item.author || "aluno").split(" ")[0]} `); }}>Responder</button>}</div>)}{user ? <div className="feed-comment-form"><input value={draft} onChange={e => setDraft(e.target.value)} placeholder={replyTo ? "Responder com @menção..." : "Comente com @nome para mencionar"} /><button disabled={draft.trim().length < 2} onClick={() => add.mutate({ postId: post.id, parentId: replyTo, body: draft.trim() })}><Send size={13} /></button></div> : <small>Entre na conta para comentar.</small>}</div>}</div></article>; }
-function FrappeSyncPanel() { const status = trpc.frappeLms.status.useQuery(); const preview = trpc.frappeLms.preview.useQuery({ maxCourses: 10 }, { enabled: false }); const sync = trpc.frappeLms.syncTrivia.useMutation(); return <section className="moderation-panel frappe-sync-panel"><div className="section-head"><div><span className="new-kicker">ALIMENTADOR EXTERNO</span><h3>Frappe LMS · camada Trivia</h3></div><span>{status.data?.configured ? "Conectado" : "Não configurado"}</span></div><p>{status.data?.message || "Verificando o conector seguro do servidor…"}</p><div className="frappe-sync-actions"><Button className="paper-button" disabled={!status.data?.configured || preview.isFetching} onClick={() => preview.refetch()}>{preview.isFetching ? "Consultando…" : "Pré-visualizar cursos"}</Button><Button className="new-primary" disabled={!status.data?.configured || sync.isPending} onClick={() => sync.mutate({ maxCourses: 30 })}>{sync.isPending ? "Sincronizando…" : "Sincronizar Trivia"}</Button></div>{preview.data && <p className="admin-success">Prévia: {preview.data.courses} cursos e {preview.data.modules} módulos encontrados.</p>}{sync.data && <p className="admin-success">Sincronizado: {sync.data.tracksCreated} trilhas novas, {sync.data.modulesCreated} módulos novos e {sync.data.subjectsCreated} disciplinas novas.</p>}</section>; }
+function FrappeSyncPanel() { const status = trpc.frappeLms.status.useQuery(); const preview = trpc.frappeLms.preview.useQuery({ maxCourses: 10 }, { enabled: false }); const sync = trpc.frappeLms.syncTrivia.useMutation(); return <section className="moderation-panel frappe-sync-panel"><div className="section-head"><div><span className="new-kicker">ALIMENTADOR MASTER · KODOO.ONLINE</span><h3>Frappe LMS & Trivia Sync</h3></div><span>{status.data?.configured ? "Conectado" : "Não configurado"}</span></div><p>{status.data?.message || "Verificando o conector seguro do servidor…"}</p><div className="frappe-sync-actions"><Button className="paper-button" disabled={!status.data?.configured || preview.isFetching} onClick={() => preview.refetch()}>{preview.isFetching ? "Consultando…" : "Pré-visualizar acervo"}</Button><Button className="new-primary" disabled={!status.data?.configured || sync.isPending} onClick={() => sync.mutate({ maxCourses: 30 })}>{sync.isPending ? "Sincronizando…" : "Sincronizar de kodoo.online"}</Button>{status.data?.studioUrl && <a className="paper-button" href={status.data.studioUrl} target="_blank" rel="noreferrer">Abrir kodoo.online <ExternalLink size={14} /></a>}</div>{preview.data && <p className="admin-success">Prévia: {preview.data.courses} cursos, {preview.data.modules} módulos, {preview.data.questions ?? 0} questões e {preview.data.materials ?? 0} materiais encontrados.</p>}{sync.data && <p className="admin-success">Sincronizado: {sync.data.tracksCreated} trilhas, {sync.data.modulesCreated} módulos, {sync.data.questionsCreated} questões e {sync.data.materialsCreated ?? 0} materiais novos.</p>}</section>; }
+
+function ProfessorDashboardView({ onChange }: { onChange: (v: View) => void }) {
+  const overview = trpc.professor.overview.useQuery();
+  const bridge = trpc.professor.kodooBridge.useQuery();
+  const subjectsQuery = trpc.materials.subjects.useQuery();
+  const materialsQuery = trpc.professor.materials.useQuery({});
+  const syncKodoo = trpc.professor.syncFromKodoo.useMutation({
+    onSuccess: () => {
+      overview.refetch();
+      bridge.refetch();
+      materialsQuery.refetch();
+    },
+  });
+  const publishMaterial = trpc.professor.publishMaterial.useMutation({
+    onSuccess: () => {
+      materialsQuery.refetch();
+      overview.refetch();
+      bridge.refetch();
+      setMatTitle("");
+      setMatDesc("");
+      setMatUrl("");
+      setMatPinned(false);
+    },
+  });
+  const removeMaterial = trpc.professor.removeMaterial.useMutation({
+    onSuccess: () => {
+      materialsQuery.refetch();
+      overview.refetch();
+      bridge.refetch();
+    },
+  });
+  const pinComment = trpc.professor.pinComment.useMutation({
+    onSuccess: () => overview.refetch(),
+  });
+
+  const [matTitle, setMatTitle] = useState("");
+  const [matDesc, setMatDesc] = useState("");
+  const [matKind, setMatKind] = useState<"apostila" | "resumo" | "aviso" | "video">("apostila");
+  const [matLayer, setMatLayer] = useState<LearningLayer>("trivia");
+  const [matSubjectId, setMatSubjectId] = useState("");
+  const [matUrl, setMatUrl] = useState("");
+  const [matPinned, setMatPinned] = useState(false);
+
+  const stats = overview.data;
+  const studioUrl = bridge.data?.studioUrl || "https://kodoo.online/app/concursos";
+  const canSubmitMat = matTitle.trim().length >= 3 && matDesc.trim().length >= 3 && !publishMaterial.isPending;
+
+  const handlePublishMaterial = () => {
+    if (!canSubmitMat) return;
+    publishMaterial.mutate({
+      title: matTitle.trim(),
+      description: matDesc.trim(),
+      kind: matKind,
+      layer: matLayer,
+      subjectId: matSubjectId ? Number(matSubjectId) : undefined,
+      contentUrl: matUrl.trim() ? matUrl.trim() : undefined,
+      pinned: matPinned,
+    });
+  };
+
+  return (
+    <div className="new-page">
+      <Header
+        kicker="ACESSO EXCLUSIVO · PAINEL DO PROFESSOR"
+        title={<>Acompanhe a turma e <em>oriente cada camada.</em></>}
+        description="Você mantém sua estação pessoal idêntica à dos alunos para vivenciar a plataforma, somada a este painel exclusivo de acompanhamento pedagógico e integração com kodoo.online."
+        action={
+          <div className="header-actions" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Button className="paper-button" onClick={() => onChange("home")}>
+              <LayoutGrid size={15} /> Minha página pessoal
+            </Button>
+            <a className="new-primary" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 16px", borderRadius: 999, textDecoration: "none" }} href={studioUrl} target="_blank" rel="noreferrer">
+              Estúdio kodoo.online <ExternalLink size={15} />
+            </a>
+          </div>
+        }
+      />
+
+      {/* Ponte Editorial com kodoo.online */}
+      <section className="moderation-panel frappe-sync-panel">
+        <div className="section-head">
+          <div>
+            <span className="new-kicker">PONTE EDITORIAL · KODOO.ONLINE</span>
+            <h3>Acervo sincronizado entre o backoffice e o Trivia</h3>
+          </div>
+          <span>{bridge.data?.configured ? "Conectado a kodoo.online" : "Aguardando credenciais"}</span>
+        </div>
+        <p>
+          Cursos: <b>{bridge.data?.counts?.courses ?? stats?.catalog?.courses ?? 0}</b> · Módulos:{" "}
+          <b>{bridge.data?.counts?.modules ?? stats?.catalog?.modules ?? 0}</b> · Questões aprovadas:{" "}
+          <b>{bridge.data?.counts?.questions ?? stats?.catalog?.questions ?? 0}</b> · Materiais:{" "}
+          <b>{bridge.data?.counts?.materials ?? stats?.catalog?.materials ?? 0}</b>
+        </p>
+        <div className="frappe-sync-actions">
+          <Button
+            className="new-primary"
+            disabled={!bridge.data?.configured || syncKodoo.isPending}
+            onClick={() => syncKodoo.mutate({ maxCourses: 40, maxQuestions: 1500 })}
+          >
+            {syncKodoo.isPending ? "Sincronizando acervo…" : "Sincronizar questões, cursos e materiais"}
+          </Button>
+          <a className="paper-button" href={studioUrl} target="_blank" rel="noreferrer">
+            Alimentar questões e cursos em kodoo.online <ExternalLink size={14} />
+          </a>
+        </div>
+        {syncKodoo.data && (
+          <p className="admin-success">
+            Sincronização concluída: +{syncKodoo.data.tracksCreated} cursos, +{syncKodoo.data.modulesCreated} módulos, +
+            {syncKodoo.data.questionsCreated} questões e +{syncKodoo.data.materialsCreated ?? 0} materiais.
+          </p>
+        )}
+        {syncKodoo.error && <p className="form-error">{syncKodoo.error.message}</p>}
+      </section>
+
+      {/* KPIs da Turma */}
+      <div className="stats-summary">
+        <div>
+          <small>ALUNOS NA PLATAFORMA</small>
+          <b>{stats?.totalStudents ?? 0}</b>
+          <span>{stats?.activeStudents7d ?? 0} ativos nos últimos 7 dias</span>
+        </div>
+        <div>
+          <small>APROVEITAMENTO DA TURMA</small>
+          <b>{stats?.totalAttempts ? `${stats.averageAccuracy}%` : "—"}</b>
+          <span>em {stats?.totalAttempts ?? 0} simulados realizados</span>
+        </div>
+        <div>
+          <small>PRONTIDÃO POR CAMADA</small>
+          <b>
+            {stats?.layerReadiness?.trivia ?? 0}% · {stats?.layerReadiness?.["180"] ?? 0}% · {stats?.layerReadiness?.["360"] ?? 0}%
+          </b>
+          <span>Trivia (Base) · 180 (Prática) · 360 (Aprovação)</span>
+        </div>
+      </div>
+
+      {/* Desempenho por Disciplina & Radar de Questões Críticas */}
+      <div className="stats-grid">
+        <section className="stats-panel">
+          <div className="section-head">
+            <div>
+              <span className="new-kicker">TERMÔMETRO POR DISCIPLINA</span>
+              <h3>Onde a turma precisa de reforço.</h3>
+            </div>
+            <span className="period-chip">Menor acerto primeiro</span>
+          </div>
+          <div className="subject-bars">
+            {(stats?.subjectPerformance?.length
+              ? stats.subjectPerformance
+              : [{ name: "Aguardando tentativas dos alunos", accuracy: 0, totalQuestions: 0 }]
+            ).map((item, index) => (
+              <div key={item.name}>
+                <div>
+                  <span>{item.name}</span>
+                  <b>{item.totalQuestions ? `${item.accuracy}%` : "—"}</b>
+                </div>
+                <div className={`subject-track ${index % 2 ? "green" : "coral"}`}>
+                  <i style={{ width: `${item.accuracy}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="stats-panel">
+          <div className="section-head">
+            <div>
+              <span className="new-kicker">RADAR PEDAGÓGICO</span>
+              <h3>Questões e tópicos mais errados.</h3>
+            </div>
+            <Button className="paper-button" onClick={() => onChange("questions")}>
+              Abrir questões <ArrowUpRight size={14} />
+            </Button>
+          </div>
+          {stats?.hardestQuestions?.length ? (
+            <div className="attempts-table">
+              {stats.hardestQuestions.map(q => (
+                <div className="attempt-line" key={q.id}>
+                  <span>
+                    <b>{q.topic}</b> · {q.subject} ({q.board})
+                  </span>
+                  <b>{q.errors} erros</b>
+                  <small>{q.difficulty}</small>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ color: "var(--muted-foreground)", fontSize: 14 }}>
+              Assim que os alunos concluírem simulados, os pontos de maior erro aparecerão aqui para orientar revisões.
+            </p>
+          )}
+        </section>
+      </div>
+
+      {/* Publicação de Materiais/Avisos pelo Professor & Dúvidas Recentes */}
+      <div className="admin-layout" style={{ marginTop: 24 }}>
+        <section className="admin-import-panel">
+          <span className="new-kicker">PUBLICAR PARA OS ALUNOS</span>
+          <h3>Novo material, apostila ou orientação</h3>
+          <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
+            <input
+              value={matTitle}
+              onChange={e => setMatTitle(e.target.value)}
+              placeholder="Título (ex.: Caderno comentado — Controle Externo)"
+            />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+              <select value={matKind} onChange={e => setMatKind(e.target.value as typeof matKind)}>
+                <option value="apostila">Apostila</option>
+                <option value="resumo">Resumo</option>
+                <option value="aviso">Aviso pedagógico</option>
+                <option value="video">Vídeo / Aula</option>
+              </select>
+              <select value={matLayer} onChange={e => setMatLayer(e.target.value as LearningLayer)}>
+                <option value="trivia">Camada Trivia</option>
+                <option value="180">Camada 180</option>
+                <option value="360">Camada 360</option>
+              </select>
+              <select value={matSubjectId} onChange={e => setMatSubjectId(e.target.value)}>
+                <option value="">Todas as disciplinas</option>
+                {(subjectsQuery.data || []).map(s => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+            <input
+              value={matUrl}
+              onChange={e => setMatUrl(e.target.value)}
+              placeholder="Link opcional do PDF ou aula (https://...)"
+            />
+            <textarea
+              className="admin-payload"
+              style={{ minHeight: 90 }}
+              value={matDesc}
+              onChange={e => setMatDesc(e.target.value)}
+              placeholder="Orientação de estudo ou resumo que aparecerá na biblioteca dos alunos..."
+            />
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={matPinned} onChange={e => setMatPinned(e.target.checked)} />
+              Destacar no topo da biblioteca dos alunos
+            </label>
+            <Button className="new-primary" disabled={!canSubmitMat} onClick={handlePublishMaterial}>
+              {publishMaterial.isPending ? "Publicando…" : "Publicar para a turma"}
+            </Button>
+          </div>
+        </section>
+
+        <aside className="admin-preview">
+          <span className="new-kicker">MATERIAIS PUBLICADOS ({materialsQuery.data?.length || 0})</span>
+          {materialsQuery.data?.length ? (
+            <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
+              {materialsQuery.data.slice(0, 6).map((item: any) => (
+                <div key={item.id} className="report-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                  <div>
+                    <b>{item.title}{item.pinned ? " ★" : ""}</b>
+                    <small style={{ display: "block" }}>
+                      {item.subjectName || "Geral"} · {String(item.layer).toUpperCase()} · {item.source === "frappe-lms" ? "kodoo.online" : item.authorName || "Professor"}
+                    </small>
+                  </div>
+                  <button className="danger-action" onClick={() => removeMaterial.mutate({ id: item.id })} title="Remover material">
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>Publique uma orientação aqui ou sincronize apostilas aprovadas do kodoo.online.</p>
+          )}
+        </aside>
+      </div>
+
+      {/* Últimas interações dos alunos em questões */}
+      <section className="moderation-panel" style={{ marginTop: 24 }}>
+        <div className="section-head">
+          <div>
+            <span className="new-kicker">INTERAÇÃO NAS QUESTÕES</span>
+            <h3>Comentários e dúvidas recentes</h3>
+          </div>
+          <Button className="paper-button" onClick={() => onChange("community")}>
+            Ir para Comunidade <ArrowUpRight size={14} />
+          </Button>
+        </div>
+        {stats?.recentStudentComments?.length ? (
+          stats.recentStudentComments.map(c => (
+            <article className="report-row" key={c.id}>
+              <div>
+                <b>{c.author} · {c.topic} {c.isPinned ? "★ Fixado" : ""}</b>
+                <p>{c.body}</p>
+              </div>
+              <div className="gallery-actions">
+                <button onClick={() => pinComment.mutate({ commentId: c.id, pinned: !c.isPinned })}>
+                  <Pin size={13} /> {c.isPinned ? "Desafixar" : "Fixar"}
+                </button>
+                <button onClick={() => onChange("questions")}>Ver questão</button>
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className="gallery-empty"><p>Nenhum comentário registrado nas questões ainda.</p></div>
+        )}
+      </section>
+    </div>
+  );
+}
 function AdminView() { const [format, setFormat] = useState<"json" | "yaml">("json"); const [payload, setPayload] = useState(""); const [fileName, setFileName] = useState(""); const [preview, setPreview] = useState<any>(null); const [status, setStatus] = useState<"all" | "pending" | "reviewed" | "removed" | "dismissed">("pending"); const [reason, setReason] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const reportInput = useMemo(() => ({ status: status === "all" ? undefined : status, reason: reason || undefined, from: from ? new Date(`${from}T00:00:00`) : undefined, to: to ? new Date(`${to}T23:59:59`) : undefined }), [status, reason, from, to]); const importContent = trpc.content.import.useMutation(); const reports = trpc.moderation.reports.useQuery(reportInput); const review = trpc.moderation.review.useMutation({ onSuccess: () => reports.refetch() }); const permissions = trpc.adminAccess.list.useQuery(); const updatePermission = trpc.adminAccess.update.useMutation({ onSuccess: () => permissions.refetch() }); const inspect = (text: string, next = format) => { setPayload(text); setFormat(next); try { const d = next === "json" ? JSON.parse(text) : null; setPreview(d ? { subjects: (d.subjects || []).length, tracks: (d.tracks || d.courses || []).length, questions: (d.questions || []).length } : { yaml: true }); } catch { setPreview(null); } }; const pick = (file: File) => { const next = /\.ya?ml$/i.test(file.name) ? "yaml" : "json"; setFileName(file.name); const reader = new FileReader(); reader.onload = () => inspect(String(reader.result || ""), next); reader.readAsText(file); }; return <div className="new-page"><Header kicker="ADMINISTRAÇÃO · ACERVO" title={<>Administre com <em>permissão e contexto.</em></>} description="Importe conteúdo, controle capacidades da equipe e revise denúncias com filtros precisos." /><FrappeSyncPanel /><div className="admin-layout"><section className="admin-import-panel"><span className="new-kicker">IMPORTAÇÃO</span><label className="admin-dropzone"><Upload size={22} /><b>{fileName || "Selecione JSON ou YAML"}</b><small>Até 7 MB · clique ou arraste um arquivo</small><input type="file" accept=".json,.yaml,.yml" onChange={e => e.target.files?.[0] && pick(e.target.files[0])} /></label><div className="admin-format"><button className={format === "json" ? "selected" : ""} onClick={() => setFormat("json")}>JSON</button><button className={format === "yaml" ? "selected" : ""} onClick={() => setFormat("yaml")}>YAML</button></div><textarea className="admin-payload" value={payload} onChange={e => inspect(e.target.value)} placeholder="Cole o conteúdo aqui para pré-visualizar..." /><Button className="new-primary" disabled={!payload || importContent.isPending} onClick={() => importContent.mutate({ format, payload })}>{importContent.isPending ? "Importando..." : "Importar conteúdo"}</Button>{importContent.data && <p className="admin-success">Importado: {importContent.data.questionsCreated} questões, {importContent.data.modulesCreated} módulos e {importContent.data.tracksCreated} trilhas.</p>}</section><aside className="admin-preview"><span className="new-kicker">PRÉ-VISUALIZAÇÃO</span><h2>{preview ? "Conteúdo reconhecido" : "Aguardando arquivo"}</h2>{preview ? <div className="admin-metrics"><b>{preview.subjects ?? "—"}<small>disciplinas</small></b><b>{preview.tracks ?? "—"}<small>trilhas/cursos</small></b><b>{preview.questions ?? "—"}<small>questões</small></b></div> : <p>O resumo do catálogo aparecerá aqui antes da importação.</p>}</aside></div><section className="moderation-panel"><div className="section-head"><div><span className="new-kicker">MODERAÇÃO</span><h3>Fila de denúncias</h3></div><span>{reports.data?.length || 0} resultados</span></div><div className="moderation-filters"><select value={status} onChange={e => setStatus(e.target.value as typeof status)}><option value="pending">Pendentes</option><option value="reviewed">Revisadas</option><option value="dismissed">Arquivadas</option><option value="removed">Removidas</option><option value="all">Todos os status</option></select><input value={reason} onChange={e => setReason(e.target.value)} placeholder="Buscar motivo..." /><input type="date" value={from} onChange={e => setFrom(e.target.value)} /><input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>{reports.data?.length ? reports.data.map(item => <article className="report-row" key={item.id}><div><b>{item.title}</b><p>{item.reason}</p><small>{item.status} · {new Date(item.createdAt).toLocaleDateString("pt-BR")}</small></div>{item.status === "pending" && <div className="gallery-actions"><button onClick={() => review.mutate({ reportId: item.id, decision: "dismissed" })}>Arquivar</button><button className="danger-action" onClick={() => review.mutate({ reportId: item.id, decision: "removed" })}>Remover card</button></div>}</article>) : <div className="gallery-empty"><p>Nenhuma denúncia corresponde aos filtros.</p></div>}</section><section className="moderation-panel"><div className="section-head"><div><span className="new-kicker">ACESSO DA EQUIPE</span><h3>Permissões granulares</h3></div><span>Importação · moderação</span></div>{permissions.data?.length ? permissions.data.map(item => <div className="permission-row" key={item.userId}><div><b>{item.name || item.email || `Usuário ${item.userId}`}</b><small>{item.email || ""}</small></div><label><input type="checkbox" checked={item.canImportContent === 1} onChange={e => updatePermission.mutate({ userId: item.userId, canImportContent: e.target.checked, canModerateFeed: item.canModerateFeed === 1 })} /> importar</label><label><input type="checkbox" checked={item.canModerateFeed === 1} onChange={e => updatePermission.mutate({ userId: item.userId, canImportContent: item.canImportContent === 1, canModerateFeed: e.target.checked })} /> moderar</label></div>) : <p className="gallery-empty">Nenhum override cadastrado. Administradores sem override possuem as duas capacidades.</p>}</section></div>; }
 function ShareView() {
   type Format = "story" | "linkedin" | "whatsapp" | "twitter"; type Theme = "editorial" | "celebratory" | "minimal" | "achievement" | "ranking" | "seasonal"; type GalleryItem = { id: number | string; imageData: string; format: Format; theme: Theme; primaryColor: string; accentColor: string; customMessage: string; createdAt: string | Date; title: string; score?: number; correct?: number; total?: number; streak?: number };
@@ -269,4 +606,4 @@ function ShareView() {
   const shareImage = async () => { if (!imageBlob) return shareText("result"); const file = new File([imageBlob], `resultado-Trivia-${format}.png`, { type: "image/png" }); if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ title: "Meu resultado na Trivia", text: resultText, files: [file] }); else { await navigator.clipboard?.writeText(resultText); setCopied("image-text"); window.setTimeout(() => setCopied(""), 2200); } };
   return <div className="new-page"><Header kicker="COMPARTILHE SUA EVOLUÇÃO" title="Faça seu progresso circular." description="Escolha o formato, o tema, as cores e sua mensagem para criar um card pronto para cada rede." /><div className="share-controls"><label>FORMATO<select value={format} onChange={e => { setEditingId(null); setFormat(e.target.value as Format); }}><option value="linkedin">LinkedIn · horizontal</option><option value="twitter">X/Twitter · paisagem</option><option value="story">Instagram Story · vertical</option><option value="whatsapp">WhatsApp Status · vertical</option></select></label><label>TEMA<select value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="editorial">Editorial · Trivia</option><option value="celebratory">Comemorativo · conquista</option><option value="achievement">Conquista especial · medalha</option><option value="ranking">Ranking · destaque</option><option value="seasonal">Sazonal · celebração</option><option value="minimal">Minimalista · foco</option></select></label><label className="color-control">COR PRINCIPAL<input type="color" value={primaryColor} onChange={e => setPrimaryColor(e.target.value)} /></label><label className="color-control">COR DE DESTAQUE<input type="color" value={accentColor} onChange={e => setAccentColor(e.target.value)} /></label></div><div className="share-message-control"><label>SUA MENSAGEM <span>{customMessage.length}/120</span></label><textarea maxLength={120} value={customMessage} onChange={e => setCustomMessage(e.target.value)} placeholder="Ex.: Mais uma etapa vencida na minha rota!" /></div><div className="share-grid"><div className="share-card share-result-card"><div className={`share-image-preview ${format === "story" || format === "whatsapp" ? "story-preview" : ""}`}>{imageUrl ? <img src={imageUrl} alt={`Card ${formatLabel} do resultado do simulado`} /> : <div className="share-image-loading">Gerando seu card...</div>}</div><span className="route-label"><span /> {editingId ? "EDITANDO CARD" : "RESULTADO DO SIMULADO"} · {formatLabel.toUpperCase()}</span><h2>{latest ? `${latest.correct}/${latest.total} acertos` : "Seu próximo resultado"}</h2><p>{latest ? `${latest.title} · ${latest.minutes} minutos registrados.` : "Faça um simulado para liberar um cartão de resultado real."}</p><div className="share-actions"><Button className="new-primary" onClick={shareImage}>{copied === "image-text" ? "Mensagem copiada" : "Compartilhar imagem"}</Button><Button className="paper-button" onClick={saveGallery}>{copied === "updated" ? "Card atualizado" : copied === "saved" ? "Salvo na galeria" : editingId ? "Salvar edição" : "Salvar na galeria"}</Button>{imageUrl && <a className="paper-button share-download" href={imageUrl} download={`resultado-Trivia-${format}.png`}>Baixar PNG</a>}</div></div><div className="share-card share-week"><div className="share-orbit">{streak}<small>dias</small></div><span className="route-label"><span /> PROGRESSO SEMANAL</span><h2>{streak} dias de consistência</h2><p>Compartilhe seu marco semanal e incentive outras pessoas a manterem a rota.</p><div className="share-actions"><Button className="new-primary" onClick={() => shareText("progress")}>{copied === "progress-text" ? "Progresso copiado" : "Compartilhar progresso"}</Button><Button className="paper-button" onClick={() => shareText("progress")}>Copiar mensagem</Button></div></div></div><section className="share-gallery"><div className="section-head"><div><span className="new-kicker">MEUS CARDS</span><h3>Galeria sincronizada</h3></div><span>{gallery.length}/30 salvos{user ? " · conta conectada" : " · modo local"}</span></div><div className="gallery-filters"><select value={filterFormat} onChange={e => setFilterFormat(e.target.value as Format | "all")}><option value="all">Todos os formatos</option><option value="linkedin">LinkedIn</option><option value="twitter">X/Twitter</option><option value="story">Instagram Story</option><option value="whatsapp">WhatsApp Status</option></select><select value={filterTheme} onChange={e => setFilterTheme(e.target.value as Theme | "all")}><option value="all">Todos os temas</option><option value="ranking">Ranking</option><option value="achievement">Conquista</option><option value="seasonal">Sazonal</option><option value="editorial">Editorial</option><option value="celebratory">Comemorativo</option><option value="minimal">Minimalista</option></select><select value={filterPeriod} onChange={e => setFilterPeriod(e.target.value as "all" | "7" | "30" | "90")}><option value="all">Qualquer período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></div>{!user && <p className="gallery-login-note">Entre na conta para sincronizar seus cards em qualquer dispositivo.</p>}{filteredGallery.length ? <div className="gallery-grid">{filteredGallery.map(item => <article key={item.id}><img src={item.imageData || (item as any).url} alt={`Card salvo ${item.format}`} /><div><b>{item.format === "twitter" ? "X/Twitter" : item.format === "whatsapp" ? "WhatsApp Status" : item.format === "story" ? "Instagram Story" : "LinkedIn"}</b><small>{item.theme} · {new Date(item.createdAt).toLocaleDateString("pt-BR")}</small><div className="gallery-actions"><button onClick={() => editCard(item)}>Editar</button><button onClick={() => duplicate(item)}>Duplicar</button>{(item.theme === "ranking" || item.theme === "achievement") && <button onClick={() => publish(item)}>Publicar</button>}<button onClick={() => remove(item)}>Remover</button></div></div></article>)}</div> : <div className="gallery-empty"><FileText size={20} /><p>Seus cards salvos aparecerão aqui para revisitar, editar e duplicar.</p></div>}<section className="ranking-feed"><div className="section-head"><div><span className="new-kicker">FEED DA COMUNIDADE</span><h3>Conquistas em destaque</h3></div><span>Ranking público</span></div>{(feedQuery.data || []).length ? <div className="ranking-feed-grid">{(feedQuery.data || []).map(post => <FeedPost key={post.id} post={post} user={user} reactPost={reactPost} />)}</div> : <div className="gallery-empty"><p>Os cards de ranking publicados aparecerão aqui para a comunidade.</p></div>}</section></section></div>;
 }
-export default function Home() { const { user } = useAuth(); const [active, setActive] = useState<View>("home"); const [layer, setLayer] = useState<LearningLayer>(() => { const saved = readStoredString(STORAGE_KEYS.layer); return saved === "180" || saved === "trivia" || saved === "360" ? saved : "trivia"; }); const layerProgress = trpc.layers.progress.useQuery(undefined, { enabled: Boolean(user) }); const unlocked = (layerProgress.data?.unlocked || ["trivia"]) as LearningLayer[]; useEffect(() => { const recommended = layerProgress.data?.recommendedLayer as LearningLayer | undefined; if (recommended && unlocked.includes(recommended) && (!unlocked.includes(layer) || ["trivia", "180", "360"].indexOf(recommended) > ["trivia", "180", "360"].indexOf(layer))) { setLayer(recommended); writeStored(STORAGE_KEYS.layer, recommended); } }, [layerProgress.data?.recommendedLayer, layer, unlocked.join(",")]); return <Shell active={active} onChange={setActive} layer={layer} onLayerChange={setLayer}>{active === "home" && <DashboardView onChange={setActive} layer={layer} onLayerChange={setLayer} unlocked={unlocked} readiness={(layerProgress.data?.readiness || { "180": 0, trivia: 0, "360": 0 }) as Record<LearningLayer, number>} />}{active === "route" && <RouteView onChange={setActive} layer={layer} />}{active === "questions" && <QuestionsView onChange={setActive} />}{active === "mock" && <MockView layer={layer} />}{active === "review" && <ReviewView onChange={setActive} />}{active === "tutor" && <TutorView />} {active === "stats" && <StatsView layer={layer} />} {active === "evolution" && <EvolutionView layer={layer} onLayerChange={setLayer} unlocked={unlocked} />} {active === "generator" && <GeneratorView onChange={setActive} />} {active === "notebook" && <NotebookView onChange={setActive} />} {active === "materials" && <MaterialsView />} {active === "calendar" && <CalendarView layer={layer} />} {active === "notifications" && <NotificationHistoryView />} {active === "community" && <CommunityView />} {active === "plan" && <AdaptivePlanView layer={layer} />} {active === "share" && <ShareView />}{active === "admin" && <AdminView />}</Shell>; }
+export default function Home() { const { user } = useAuth(); const [active, setActive] = useState<View>("home"); const [layer, setLayer] = useState<LearningLayer>(() => { const saved = readStoredString(STORAGE_KEYS.layer); return saved === "180" || saved === "trivia" || saved === "360" ? saved : "trivia"; }); const layerProgress = trpc.layers.progress.useQuery(undefined, { enabled: Boolean(user) }); const unlocked = (layerProgress.data?.unlocked || ["trivia"]) as LearningLayer[]; useEffect(() => { const recommended = layerProgress.data?.recommendedLayer as LearningLayer | undefined; if (recommended && unlocked.includes(recommended) && (!unlocked.includes(layer) || ["trivia", "180", "360"].indexOf(recommended) > ["trivia", "180", "360"].indexOf(layer))) { setLayer(recommended); writeStored(STORAGE_KEYS.layer, recommended); } }, [layerProgress.data?.recommendedLayer, layer, unlocked.join(",")]); return <Shell active={active} onChange={setActive} layer={layer} onLayerChange={setLayer}>{active === "home" && <DashboardView onChange={setActive} layer={layer} onLayerChange={setLayer} unlocked={unlocked} readiness={(layerProgress.data?.readiness || { "180": 0, trivia: 0, "360": 0 }) as Record<LearningLayer, number>} />}{active === "route" && <RouteView onChange={setActive} layer={layer} />}{active === "questions" && <QuestionsView onChange={setActive} />}{active === "mock" && <MockView layer={layer} />}{active === "review" && <ReviewView onChange={setActive} />}{active === "tutor" && <TutorView />} {active === "stats" && <StatsView layer={layer} />} {active === "evolution" && <EvolutionView layer={layer} onLayerChange={setLayer} unlocked={unlocked} />} {active === "generator" && <GeneratorView onChange={setActive} />} {active === "notebook" && <NotebookView onChange={setActive} />} {active === "materials" && <MaterialsView />} {active === "calendar" && <CalendarView layer={layer} />} {active === "notifications" && <NotificationHistoryView />} {active === "community" && <CommunityView />} {active === "plan" && <AdaptivePlanView layer={layer} />} {active === "share" && <ShareView />}{active === "professor" && <ProfessorDashboardView onChange={setActive} />}{active === "admin" && <AdminView />}</Shell>; }

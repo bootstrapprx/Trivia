@@ -14,7 +14,7 @@ function lmsHeaders() {
 }
 
 describe("LMS password validation", () => {
-  it("returns the LMS identity from the login cookies", async () => {
+  it("returns the LMS identity from the login cookies (default student role)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ message: "ok" }), { status: 200, headers: lmsHeaders() })),
@@ -24,7 +24,40 @@ describe("LMS password validation", () => {
       openId: "aluno@trivia.test",
       email: "aluno@trivia.test",
       name: "Aluno Teste",
+      role: "user",
     });
+  });
+
+  it("maps Frappe Course Creator / Trivia Editor roles to professor on kodoo.online", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/method/login")) {
+        return new Response(JSON.stringify({ message: "Logged In" }), { status: 200, headers: lmsHeaders() });
+      }
+      if (url.includes("/api/method/trivia_sync.api.get_session_identity")) {
+        return new Response(
+          JSON.stringify({
+            message: {
+              email: "prof@kodoo.online",
+              full_name: "Prof. Helena",
+              roles: ["Course Creator", "Trivia Editor"],
+              trivia_role: "professor",
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(authenticateWithLms("prof@kodoo.online", "senhaForte")).resolves.toEqual({
+      openId: "aluno@trivia.test",
+      email: "aluno@trivia.test",
+      name: "Aluno Teste",
+      role: "professor",
+    });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("kodoo.online/api/method/login");
   });
 
   it("rejects invalid credentials", async () => {

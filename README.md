@@ -12,10 +12,10 @@ O diretório `web/` concentra a versão web e o diretório `mobile/` concentra o
 
 A plataforma Trivia separa o backend da aplicação da fonte externa de conteúdo:
 
-- **Backend do Trivia**: responsável por autenticação, progresso e interações dos usuários na plataforma.
-- **Frappe LMS**: sistema externo que fornece cursos, questões e conteúdos de estudo. A integração é feita no servidor web em `web/server/frappeLms.ts`; as notas técnicas estão em `web/docs/frappe-lms-api-notes.md`.
+- **Backend do Trivia (`https://trivia.kodoo.online`)**: endereço exclusivo do aluno (Web, Mobile e AppImage) e acesso diferenciado do Professor (página pessoal idêntica à do aluno + Dashboard Exclusivo do Professor). Responsável por sessão, progresso, simulados e comunidade.
+- **Frappe LMS + `trivia_sync` (`https://kodoo.online`)**: domínio master e ponto de entrada do `professoradm` / equipe editorial para alimentar questões, cursos e materiais. A integração ocorre via BFF em `web/server/frappeLms.ts` e webhook `/api/integrations/frappe-lms/sync`; as notas técnicas estão em `web/docs/frappe-lms-api-notes.md`.
 
-O Frappe LMS é a origem do conteúdo e das credenciais dos alunos; ele não é o backend do Trivia. O login acontece no app: o backend do Trivia recebe usuário e senha, valida no LMS publicado em `https://trivia.kodoo.online` e emite a sessão do Trivia. A senha nunca é enviada diretamente do navegador/app para o LMS.
+O Frappe em `https://kodoo.online` é a origem do acervo e das credenciais/papéis; o login acontece no app: o backend do Trivia em `https://trivia.kodoo.online` valida as credenciais server-to-server em `https://kodoo.online`, mapeia o papel (`user`, `professor` ou `admin`) e emite a própria sessão para Web, Mobile e AppImage. A senha nunca é enviada diretamente do navegador/app para o Frappe.
 
 ## Tarefas
 

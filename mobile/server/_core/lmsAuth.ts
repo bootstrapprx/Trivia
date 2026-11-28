@@ -11,7 +11,7 @@ export type LmsIdentity = {
   email: string | null;
 };
 
-const DEFAULT_LMS_URL = "https://trivia.kodoo.online";
+const DEFAULT_LMS_URL = "https://kodoo.online";
 
 function baseUrl(): string {
   return (ENV.frappeLmsBaseUrl || DEFAULT_LMS_URL).replace(/\/$/, "");

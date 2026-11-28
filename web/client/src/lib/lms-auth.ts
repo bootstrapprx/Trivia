@@ -1,6 +1,13 @@
 export type LmsLoginResult = {
   ok: true;
-  user: { openId: string; name: string | null; email: string | null };
+  sessionToken?: string;
+  user: {
+    id?: number;
+    openId: string;
+    name: string | null;
+    email: string | null;
+    role?: "user" | "professor" | "admin";
+  };
 };
 
 const OPEN_LOGIN_EVENT = "trivia:open-login";

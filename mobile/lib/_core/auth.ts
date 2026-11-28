@@ -8,6 +8,7 @@ export type User = {
   name: string | null;
   email: string | null;
   loginMethod: string | null;
+  role?: "user" | "professor" | "admin";
   lastSignedIn: Date;
 };
 

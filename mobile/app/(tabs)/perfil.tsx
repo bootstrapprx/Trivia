@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { StudyScreen, palette, sharedStyles } from "@/components/study-screen";
 import { useAuth } from "@/hooks/use-auth";
+import { getProfessorOverview, type ProfessorOverviewSummary } from "@/lib/_core/api";
 import { useStudy } from "@/lib/study-store";
 
 export default function ProfileScreen() {
@@ -11,12 +12,30 @@ export default function ProfileScreen() {
   const { user, refresh, logout } = useAuth();
   const router = useRouter();
   const [saved, setSaved] = useState(false);
+  const [profSummary, setProfSummary] = useState<ProfessorOverviewSummary | null>(null);
+  const isProfessor = user?.role === "professor" || user?.role === "admin";
 
   useFocusEffect(
     useCallback(() => {
       void refresh();
     }, [refresh]),
   );
+
+  useEffect(() => {
+    if (!isProfessor) {
+      setProfSummary(null);
+      return;
+    }
+    let active = true;
+    getProfessorOverview()
+      .then((res) => {
+        if (active) setProfSummary(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isProfessor, user?.openId]);
 
   const initials = (user?.name || "Visitante")
     .split(" ")
@@ -40,13 +59,19 @@ export default function ProfileScreen() {
         <View style={styles.avatar}><Text style={styles.avatarLetters}>{initials}</Text><View style={styles.avatarCheck}><Ionicons name="checkmark" size={10} color={palette.white} /></View></View>
         <View style={styles.profileCopy}>
           <Text style={styles.name}>{user?.name || "Visitante"}</Text>
-          <Text style={styles.profileSub}>{user ? user.email || "Conta conectada ao LMS" : "Estudante · jornada 180"}</Text>
+          <Text style={styles.profileSub}>
+            {user
+              ? `${isProfessor ? (user.role === "admin" ? "Professor · Admin · " : "Professor Trivia · ") : ""}${user.email || "Conta conectada"}`
+              : "Estudante · jornada 180"}
+          </Text>
         </View>
       </View>
       {user ? (
         <View style={styles.connectedPill}>
-          <Ionicons name="checkmark-circle" size={14} color={palette.brand} />
-          <Text style={styles.demoPillText}>Conta conectada ao LMS</Text>
+          <Ionicons name={isProfessor ? "school" : "checkmark-circle"} size={14} color={palette.brand} />
+          <Text style={styles.demoPillText}>
+            {isProfessor ? "Acesso Professor ativo (trivia.kodoo.online)" : "Conta conectada ao LMS"}
+          </Text>
           <Pressable onPress={() => void logout()} accessibilityRole="button" style={styles.logoutButton}>
             <Text style={styles.logoutText}>Sair</Text>
           </Pressable>
@@ -75,6 +100,52 @@ export default function ProfileScreen() {
         <Text style={styles.goalFootnote}>Mínimo de 25 min · máximo de 4 horas</Text>
       </View>
       {saved ? <View style={styles.saved}><Ionicons name="checkmark-circle" size={16} color={palette.brand} /><Text style={styles.savedText}>Meta atualizada e salva neste dispositivo.</Text></View> : null}
+
+      {isProfessor ? (
+        <View style={styles.profCard}>
+          <View style={styles.goalHeader}>
+            <View style={styles.goalIcon}>
+              <Ionicons name="analytics-outline" size={19} color={palette.brand} />
+            </View>
+            <View style={styles.goalCopy}>
+              <Text style={styles.goalTitle}>Visão do Professor · Turma</Text>
+              <Text style={styles.goalSub}>Resumo ao vivo sincronizado com trivia.kodoo.online</Text>
+            </View>
+          </View>
+          <View style={styles.profStatsRow}>
+            <View style={styles.profStatItem}>
+              <Text style={styles.profStatValue}>{profSummary?.activeStudents7d ?? 0}</Text>
+              <Text style={styles.goalUnit}>ativos (7d)</Text>
+            </View>
+            <View style={styles.profStatItem}>
+              <Text style={styles.profStatValue}>{profSummary?.totalAttempts ?? 0}</Text>
+              <Text style={styles.goalUnit}>simulados</Text>
+            </View>
+            <View style={styles.profStatItem}>
+              <Text style={styles.profStatValue}>
+                {profSummary?.totalAttempts ? `${profSummary.averageAccuracy}%` : "—"}
+              </Text>
+              <Text style={styles.goalUnit}>acerto médio</Text>
+            </View>
+          </View>
+          <View style={styles.profLinksRow}>
+            <Pressable
+              onPress={() => void Linking.openURL("https://trivia.kodoo.online")}
+              accessibilityRole="button"
+              style={styles.profLinkPrimary}
+            >
+              <Text style={styles.loginButtonText}>Painel Web Completo</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void Linking.openURL("https://kodoo.online/app/concursos")}
+              accessibilityRole="button"
+              style={styles.profLinkSecondary}
+            >
+              <Text style={styles.logoutText}>Estúdio kodoo.online</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Sua jornada</Text>
       <View style={styles.journeyRow}><View style={styles.journeyIcon}><Ionicons name="school-outline" size={18} color={palette.brand} /></View><View style={styles.journeyCopy}><Text style={styles.journeyTitle}>Trivia → 180 → 360</Text><Text style={styles.journeySub}>Base concluída · etapa 180 em andamento</Text></View><Ionicons name="chevron-forward" size={17} color={palette.muted} /></View>
@@ -129,4 +200,11 @@ const styles = StyleSheet.create({
   footerBrand: { flexDirection: "row", alignItems: "center", gap: 5 },
   footerName: { color: palette.brand, fontSize: 12, fontWeight: "900" },
   version: { color: "#9AA69F", fontSize: 9 },
+  profCard: { ...sharedStyles.card, padding: 17, gap: 12, borderColor: palette.brand },
+  profStatsRow: { flexDirection: "row", justifyContent: "space-between", backgroundColor: palette.paper, borderRadius: 14, padding: 12 },
+  profStatItem: { flex: 1, alignItems: "center", gap: 2 },
+  profStatValue: { color: palette.ink, fontSize: 18, fontWeight: "900" },
+  profLinksRow: { flexDirection: "row", gap: 8 },
+  profLinkPrimary: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.brand, borderRadius: 12, paddingVertical: 10 },
+  profLinkSecondary: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.mint, borderRadius: 12, paddingVertical: 10 },
 });

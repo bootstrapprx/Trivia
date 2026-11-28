@@ -1,9 +1,11 @@
 import "dotenv/config";
+import crypto from "node:crypto";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import * as db from "../db";
+import { ENV } from "./env";
 import { registerLmsAuthRoutes } from "./lmsAuth";
 import { registerStorageProxy } from "./storageProxy";
 import { sdk } from "./sdk";
@@ -12,26 +14,125 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { normalizeContent, parseContentPayload, importFormatFromContentType } from "../contentAdapter";
 
-function isPortAvailable(port: number): Promise<boolean> {
+const API_RATE_WINDOW_MS = 60_000;
+const API_RATE_MAX = 240;
+const apiRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkApiRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = apiRateMap.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    apiRateMap.set(ip, { count: 1, resetAt: now + API_RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= API_RATE_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
+function timingSafeTokenMatch(expected: string, received: string): boolean {
+  if (!expected || !received) return false;
+  const a = Buffer.from(expected, "utf-8");
+  const b = Buffer.from(received, "utf-8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isOriginAllowed(origin: string | undefined, hostHeader: string | undefined): boolean {
+  if (!origin) return true;
+  if (ENV.corsOrigins.includes(origin)) return true;
+  if (hostHeader) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.host === hostHeader) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise(resolve => {
     const server = net.createServer();
-    server.listen(port, () => {
+    server.listen(port, host, () => {
       server.close(() => resolve(true));
     });
     server.on("error", () => resolve(false));
   });
 }
 
-async function findAvailablePort(startPort: number = 3000): Promise<number> {
+async function findAvailablePort(startPort: number = 3000, host: string = "127.0.0.1"): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) return port;
+    if (await isPortAvailable(port, host)) return port;
   }
   throw new Error(`No available port found starting from ${startPort}`);
 }
 
 async function startServer() {
   const app = express();
+  app.disable("x-powered-by");
   const server = createServer(app);
+
+  // Hardening HTTP headers, strict CORS allowlist & CSRF Origin check for cookie-authenticated mutations.
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (ENV.isProduction) {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://trivia.kodoo.online; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+      );
+    }
+
+    const origin = req.headers.origin;
+    if (origin && isOriginAllowed(origin, req.headers.host)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Trivia-Sync-Token");
+    }
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+    if (!["GET", "HEAD", "POST"].includes(req.method)) {
+      return res.status(405).json({ error: "method-not-allowed" });
+    }
+
+    // CSRF defense-in-depth for cookie-authenticated state-changing requests
+    if (
+      req.method === "POST" &&
+      req.path.startsWith("/api/") &&
+      req.path !== "/api/integrations/frappe-lms/sync" &&
+      !req.headers.authorization &&
+      req.headers.cookie
+    ) {
+      if (origin && !isOriginAllowed(origin, req.headers.host)) {
+        return res.status(403).json({ error: "csrf-origin-rejected" });
+      }
+    }
+
+    if (req.path.startsWith("/api/")) {
+      const ip = req.ip || req.socket.remoteAddress || "unknown";
+      if (!checkApiRateLimit(ip)) {
+        return res.status(429).json({ error: "rate-limit-exceeded" });
+      }
+    }
+    return next();
+  });
+
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      ok: true,
+      service: "trivia-web",
+      lmsOrigin: ENV.frappeLmsBaseUrl,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
@@ -58,9 +159,9 @@ async function startServer() {
   });
   app.post("/api/integrations/frappe-lms/sync", async (req, res) => {
     try {
-      const expected = process.env.TRIVIA_LMS_SYNC_TOKEN ?? "";
+      const expected = ENV.triviaLmsSyncToken;
       const received = req.header("x-trivia-sync-token") ?? "";
-      if (!expected || received !== expected) return res.status(401).json({ error: "invalid-sync-token" });
+      if (!timingSafeTokenMatch(expected, received)) return res.status(401).json({ error: "invalid-sync-token" });
       const result = await db.importEducationalContent(normalizeContent(req.body));
       return res.json({ ok: true, source: "frappe-lms", result });
     } catch (error) {
@@ -77,10 +178,9 @@ async function startServer() {
       await db.touchReminder(reminder.id);
       return res.json({ ok: true, reminderId: reminder.id, title: reminder.title, channel: "in-app" });
     } catch (error) {
+      console.error("[StudyReminder] Falha na execução agendada:", error instanceof Error ? error.message : "unknown");
       return res.status(500).json({
-        error: String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        context: { url: req.originalUrl },
+        error: "Erro interno ao processar lembrete agendado.",
         timestamp: new Date().toISOString(),
       });
     }
@@ -92,10 +192,11 @@ async function startServer() {
     serveStatic(app);
   }
 
-  const preferredPort = parseInt(process.env.PORT || "3000");
-  const port = await findAvailablePort(preferredPort);
+  const preferredPort = parseInt(process.env.PORT || "3000", 10);
+  const listenHost = process.env.HOST?.trim() || "127.0.0.1";
+  const port = await findAvailablePort(preferredPort, listenHost);
   if (port !== preferredPort) console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
-  server.listen(port, () => console.log(`Server running on http://localhost:${port}/`));
+  server.listen(port, listenHost, () => console.log(`Server running on http://${listenHost}:${port}/`));
 }
 
 startServer().catch(console.error);
