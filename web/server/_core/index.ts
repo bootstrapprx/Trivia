@@ -186,6 +186,10 @@ async function startServer() {
     }
   });
 
+  if (process.env.DATABASE_URL && process.env.NODE_ENV !== "test") {
+    await db.ensureDbMigrated();
+  }
+
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {

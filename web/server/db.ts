@@ -1,9 +1,12 @@
+import path from "path";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
+import { migrate } from "drizzle-orm/mysql2/migrator";
 import { InsertStudyReminder, InsertUser, Module, ProfessorMaterial, Question, ShareCard, StudyReminder, adminPermissions, achievements, attempts, communityPosts, communityReplies, gamificationProfiles, layerAlertPreferences, modules, notifications, professorMaterials, questionComments, questions, reviewItems, shareCardComments, shareCardPosts, shareCardReactions, shareCardReports, shareCards, studyGoals, studyReminders, studySummaries, subjects, tracks, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import type { NormalizedImport } from "./contentAdapter";
 let _db: ReturnType<typeof drizzle> | null = null;
+let _migrated = false;
 
 export function calculateContributionScore(posts: number, comments: number) {
   return Math.max(0, posts) * 3 + Math.max(0, comments) * 2;
@@ -43,6 +46,30 @@ export async function getDb() {
     catch (error) { console.warn("[Database] Failed to connect:", error); _db = null; }
   }
   return _db;
+}
+
+export async function ensureDbMigrated() {
+  if (_migrated || !process.env.DATABASE_URL) return;
+  const migrationsFolder = path.resolve(process.cwd(), "drizzle");
+  for (let attempt = 1; attempt <= 12; attempt += 1) {
+    try {
+      const db = await getDb();
+      if (!db) throw new Error("Database handle unavailable");
+      await migrate(db, { migrationsFolder });
+      _migrated = true;
+      console.log("[Database] Drizzle migrations verified successfully.");
+      return;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (attempt === 12) {
+        console.error("[Database] Migration failed after retries:", msg);
+        throw error;
+      }
+      console.warn(`[Database] Waiting for MySQL (${attempt}/12): ${msg}`);
+      _db = null;
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
 }
 export async function importEducationalContent(content: NormalizedImport) {
   const db = await getDb();
