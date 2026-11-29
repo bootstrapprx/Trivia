@@ -5,13 +5,32 @@ import { getSessionCookieName, getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import { sdk } from "./sdk";
 
+export type TriviaUserRole = "user" | "professor" | "admin";
 export type LmsIdentity = {
   openId: string;
   name: string | null;
   email: string | null;
+  role: TriviaUserRole;
 };
 
 const DEFAULT_LMS_URL = "https://kodoo.online";
+const PROFESSOR_ROLES = new Set([
+  "Professor",
+  "Course Creator",
+  "Trivia Editor",
+  "Trivia Reviewer",
+  "Trivia Integrator",
+  "Moderator",
+  "Batch Evaluator",
+]);
+
+export function resolveTriviaRoleFromFrappeRoles(roles: unknown): TriviaUserRole {
+  if (!Array.isArray(roles)) return "user";
+  const normalized = new Set(roles.filter((role): role is string => typeof role === "string").map(role => role.trim()));
+  if (normalized.has("System Manager")) return "admin";
+  if (Array.from(PROFESSOR_ROLES).some(role => normalized.has(role))) return "professor";
+  return "user";
+}
 
 function baseUrl(): string {
   return (ENV.frappeLmsBaseUrl || DEFAULT_LMS_URL).replace(/\/$/, "");
@@ -67,6 +86,23 @@ export async function authenticateWithLms(username: string, password: string): P
 
   let email = cookies.user_id && cookies.user_id !== "Guest" ? cookies.user_id : null;
   const name = cookies.full_name && cookies.full_name !== "Guest" ? cookies.full_name : null;
+  let role: TriviaUserRole = "user";
+
+  try {
+    const identityResponse = await fetch(`${baseUrl()}/api/method/trivia_sync.api.get_session_identity`, {
+      headers: { Accept: "application/json", Cookie: `sid=${sid}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (identityResponse.ok) {
+      const payload = (await identityResponse.json()) as { message?: { roles?: string[]; trivia_role?: string } };
+      const directRole = payload.message?.trivia_role;
+      role = directRole === "admin" || directRole === "professor" || directRole === "user"
+        ? directRole
+        : resolveTriviaRoleFromFrappeRoles(payload.message?.roles);
+    }
+  } catch {
+    // Fallback to student role when legacy Frappe lacks identity endpoint.
+  }
 
   if (!email) {
     try {
@@ -86,7 +122,7 @@ export async function authenticateWithLms(username: string, password: string): P
   }
 
   if (!email) throw new Error("Não foi possível identificar o usuário no LMS.");
-  return { openId: email, email, name };
+  return { openId: email, email, name, role };
 }
 
 function buildUserResponse(user: {
@@ -96,6 +132,7 @@ function buildUserResponse(user: {
   email?: string | null;
   loginMethod?: string | null;
   lastSignedIn?: Date | null;
+  role?: TriviaUserRole | null;
 }) {
   return {
     id: user.id ?? 0,
@@ -103,6 +140,7 @@ function buildUserResponse(user: {
     name: user.name ?? null,
     email: user.email ?? null,
     loginMethod: user.loginMethod ?? null,
+    role: user.role ?? "user",
     lastSignedIn: (user.lastSignedIn ?? new Date()).toISOString(),
   };
 }
@@ -130,6 +168,7 @@ export function registerLmsAuthRoutes(app: Express) {
         name: identity.name,
         email: identity.email,
         loginMethod: "frappe-lms",
+        role: identity.role,
         lastSignedIn,
       });
 
@@ -138,11 +177,13 @@ export function registerLmsAuthRoutes(app: Express) {
         id: 0,
         ...identity,
         loginMethod: "frappe-lms",
+        role: identity.role,
         lastSignedIn,
       };
 
       const sessionToken = await sdk.createSessionToken(identity.openId, {
         name: identity.name || identity.email || "Trivia",
+        role: identity.role,
         expiresInMs: ONE_YEAR_MS,
       });
       res.cookie(getSessionCookieName(req), sessionToken, {
@@ -152,7 +193,7 @@ export function registerLmsAuthRoutes(app: Express) {
       return res.json({
         ok: true,
         sessionToken,
-        user: buildUserResponse(user),
+        user: buildUserResponse({ ...user, role: identity.role }),
       });
     } catch (error) {
       console.warn("[LMS Auth] Falha no login:", error instanceof Error ? error.message : error);

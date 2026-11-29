@@ -19,6 +19,7 @@ export type SessionPayload = {
   openId: string;
   appId: string;
   name: string;
+  role?: "user" | "professor" | "admin";
 };
 
 const GET_USER_INFO_WITH_JWT_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfoWithJwt`;
@@ -65,13 +66,14 @@ class SDKServer {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string } = {},
+    options: { expiresInMs?: number; name?: string; role?: "user" | "professor" | "admin" } = {},
   ): Promise<string> {
     return this.signSession(
       {
         openId,
         appId: ENV.appId,
         name: options.name || "",
+        role: options.role,
       },
       options,
     );
@@ -90,6 +92,7 @@ class SDKServer {
       openId: payload.openId,
       appId: payload.appId,
       name: payload.name,
+      ...(payload.role ? { role: payload.role } : {}),
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setExpirationTime(expirationSeconds)
@@ -98,7 +101,7 @@ class SDKServer {
 
   async verifySession(
     cookieValue: string | undefined | null,
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<{ openId: string; appId: string; name: string; role?: "user" | "professor" | "admin" } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -109,17 +112,19 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
-      const { openId, appId, name } = payload as Record<string, unknown>;
+      const { openId, appId, name, role } = payload as Record<string, unknown>;
 
       if (!isNonEmptyString(openId) || !isNonEmptyString(appId) || !isNonEmptyString(name)) {
         console.warn("[Auth] Session payload missing required fields");
         return null;
       }
 
+      const normalizedRole = role === "admin" || role === "professor" || role === "user" ? role : undefined;
       return {
         openId,
         appId,
         name,
+        role: normalizedRole,
       };
     } catch {
       console.warn("[Auth] Session verification failed");
@@ -186,7 +191,7 @@ class SDKServer {
         name: session.name || null,
         email: session.openId.includes("@") ? session.openId : null,
         loginMethod: "frappe-lms",
-        role: ENV.ownerOpenId === session.openId ? "admin" : "user",
+        role: ENV.ownerOpenId === session.openId ? "admin" : (session.role ?? "user"),
         createdAt: signedInAt,
         updatedAt: signedInAt,
         lastSignedIn: signedInAt,
@@ -195,10 +200,11 @@ class SDKServer {
 
     await db.upsertUser({
       openId: user.openId,
+      role: session.role ?? user.role,
       lastSignedIn: signedInAt,
     });
 
-    return user;
+    return { ...user, role: session.role ?? user.role };
   }
 }
 

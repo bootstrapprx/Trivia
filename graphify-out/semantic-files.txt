@@ -1,0 +1,23 @@
+/mnt/toshiba/apps/Trivia/AGENTS.md
+/mnt/toshiba/apps/Trivia/README.md
+/mnt/toshiba/apps/Trivia/mobile/README.md
+/mnt/toshiba/apps/Trivia/mobile/TODO.md
+/mnt/toshiba/apps/Trivia/mobile/plan.md
+/mnt/toshiba/apps/Trivia/web/client/index.html
+/mnt/toshiba/apps/Trivia/web/docs/frappe-lms-api-notes.md
+/mnt/toshiba/apps/Trivia/web/todo.md
+/mnt/toshiba/apps/Trivia/Glossy Trivia Concursos Badge.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/android-icon-background.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/android-icon-foreground.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/android-icon-monochrome.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/favicon.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/icon.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/partial-react-logo.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/react-logo.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/react-logo@2x.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/react-logo@3x.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/splash-icon.png
+/mnt/toshiba/apps/Trivia/mobile/assets/images/trivia-logo.png
+/mnt/toshiba/apps/Trivia/web/client/public/favicon.svg
+/mnt/toshiba/apps/Trivia/web/client/public/trivia-logo.png
+/mnt/toshiba/apps/Trivia/web/desktop/icon.png

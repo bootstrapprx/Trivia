@@ -24,6 +24,7 @@ describe("LMS password validation", () => {
       openId: "aluno@trivia.test",
       email: "aluno@trivia.test",
       name: "Aluno Teste",
+      role: "user",
     });
   });
 
