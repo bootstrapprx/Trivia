@@ -1,5 +1,11 @@
 import { TRPCError } from "@trpc/server";
-import { ENV } from "./env";
+/**
+ * Owner notifications (admin-only `system.notifyOwner`).
+ *
+ * TODO(replace-manus): currently delivered through the Manus notification
+ * service on the Forge gateway. Replace with email/Slack/etc.
+ */
+import { ENV } from "../_core/env";
 
 export type NotificationPayload = {
   title: string;
@@ -58,7 +64,7 @@ const validatePayload = (input: NotificationPayload): NotificationPayload => {
 };
 
 /**
- * Dispatches a project-owner notification through the Manus Notification Service.
+ * Dispatches a project-owner notification through the Forge notification service.
  * Returns `true` if the request was accepted, `false` when the upstream service
  * cannot be reached (callers can fall back to email/slack). Validation errors
  * bubble up as TRPC errors so callers can fix the payload.

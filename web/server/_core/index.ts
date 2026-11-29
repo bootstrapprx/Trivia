@@ -9,7 +9,8 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import * as db from "../db";
 import { ENV } from "./env";
 import { registerLmsAuthRoutes } from "./lmsAuth";
-import { registerStorageProxy } from "./storageProxy";
+import { registerStorageRoutes } from "../services/storage";
+import { authenticateReminderCallback, REMINDER_CALLBACK_PATH } from "../services/reminders";
 import { sdk } from "./sdk";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -189,7 +190,7 @@ async function startServer() {
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  registerStorageProxy(app);
+  registerStorageRoutes(app);
   registerLmsAuthRoutes(app);
   app.use("/api/content/import", express.text({ type: ["text/yaml", "application/yaml", "text/x-yaml", "text/plain"], limit: "7mb" }));
   app.use(
@@ -223,11 +224,11 @@ async function startServer() {
     }
   });
 
-  app.post("/api/scheduled/studyReminder", async (req, res) => {
+  app.post(REMINDER_CALLBACK_PATH, async (req, res) => {
     try {
-      const user = await sdk.authenticateRequest(req);
-      if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
-      const reminder = await db.getReminderByTaskUid(user.taskUid);
+      const callback = await authenticateReminderCallback(req);
+      if (!callback) return res.status(403).json({ error: "cron-only" });
+      const reminder = await db.getReminderByTaskUid(callback.taskUid);
       if (!reminder) return res.json({ ok: true, skipped: "orphan" });
       await db.touchReminder(reminder.id);
       return res.json({ ok: true, reminderId: reminder.id, title: reminder.title, channel: "in-app" });

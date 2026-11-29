@@ -26,10 +26,12 @@ export const ENV = {
   appId: process.env.VITE_APP_ID ?? "trivia",
   cookieSecret: resolveCookieSecret(),
   databaseUrl: process.env.DATABASE_URL ?? "",
-  oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
+  // TODO(replace-manus): only used by services/reminders.ts (Heartbeat callback auth).
+  heartbeatAuthUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction,
   corsOrigins: resolveCorsOrigins(),
+  // TODO(replace-manus): Forge gateway used by services/{llm,storage,reminders,notify}.ts.
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   frappeLmsBaseUrl: process.env.FRAPPE_LMS_BASE_URL ?? "https://kodoo.online",

@@ -2,14 +2,14 @@ import { parse as parseCookie } from "cookie";
 import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
-import { createHeartbeatJob } from "./_core/heartbeat";
-import { invokeLLM } from "./_core/llm";
+import { scheduleReminder } from "./services/reminders";
+import { invokeLLM } from "./services/llm";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, professorProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { addComment, addCommunityPost, addCommunityReply, addGoal, addReviewItem, addStudySummary, awardXp, createProfessorMaterial, createShareCard, createStudyReminder, deleteProfessorMaterial, deleteShareCard, generateExamQuestions, getCatalogCounts, getGamification, getLayerProgress, getPrimaryTrack, getProfessorDashboardStats, getStudyReminders, getTutorContext, getWeeklyProgress, hasAdminCapability, importEducationalContent, listAdminPermissions, listAttempts, listComments, listCommunityLeaderboard, listCommunityPosts, listCommunityReplies, listGoals, listLayerAlertPreferences, listNotifications, listProfessorMaterials, listPublicShareCards, listQuestions, listReviewItems, listShareCardComments, listShareCardReports, listShareCards, listStudySummaries, listSubjects, markNotificationsRead, publishShareCard, recordAttempt, reviewShareCardReport, setQuestionCommentPinned, toggleGoal, toggleShareCardReaction, updateGoal, updateLayerAlertPreference, updateShareCard, updateStudyReminderTask, upsertAdminPermissions, addShareCardComment, createShareCardReport } from "./db";
 import { buildTutorMessages } from "./tutorPrompt";
 import { normalizeContent, parseContentPayload } from "./contentAdapter";
-import { storagePut } from "./storage";
+import { storagePut } from "./services/storage";
 import { fetchTriviaFromFrappe, getFrappeLmsStatus, previewTriviaFromFrappe } from "./frappeLms";
 const importAdminProcedure = adminProcedure.use(async ({ ctx, next }) => { if (!(await hasAdminCapability(ctx.user.id, "import"))) throw new TRPCError({ code: "FORBIDDEN", message: "Você não tem permissão para importar conteúdo." }); return next({ ctx }); });
 const moderateAdminProcedure = adminProcedure.use(async ({ ctx, next }) => { if (!(await hasAdminCapability(ctx.user.id, "moderate"))) throw new TRPCError({ code: "FORBIDDEN", message: "Você não tem permissão para moderar o feed." }); return next({ ctx }); });
@@ -119,7 +119,7 @@ export const appRouter = router({
       const reminder = await createStudyReminder({ userId: ctx.user.id, kind: input.kind, title: input.title, cron: input.cron, enabled: 1 });
       if (!reminder) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
       const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
-      const job = await createHeartbeatJob({ name: `study-reminder-${ctx.user.id}-${reminder.id}`, cron: input.cron, path: "/api/scheduled/studyReminder", payload: { reminderId: reminder.id }, description: input.title }, sessionToken);
+      const job = await scheduleReminder({ name: `study-reminder-${ctx.user.id}-${reminder.id}`, cron: input.cron, payload: { reminderId: reminder.id }, description: input.title }, sessionToken);
       await updateStudyReminderTask(reminder.id, job.taskUid, job.nextExecutionAt ? new Date(job.nextExecutionAt) : null);
       return { ...reminder, scheduleCronTaskUid: job.taskUid, nextExecutionAt: job.nextExecutionAt ?? null };
     }),

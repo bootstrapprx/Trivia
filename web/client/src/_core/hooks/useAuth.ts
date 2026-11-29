@@ -31,22 +31,12 @@ export function useAuth(options?: UseAuthOptions) {
       }
       throw error;
     } finally {
-      // Keep the preview runtime token in sync so header-based sessions are
-      // logged out too. The backend clears the session cookie itself.
-      try {
-        sessionStorage.removeItem("manus-cookie");
-      } catch {}
       utils.auth.me.setData(undefined, null);
       await utils.auth.me.invalidate();
     }
   }, [logoutMutation, utils]);
 
   const state = useMemo(() => {
-    try {
-      localStorage.setItem("manus-runtime-user-info", JSON.stringify(meQuery.data));
-    } catch {
-      // localStorage may be unavailable in a WebView.
-    }
     return {
       user: meQuery.data ?? null,
       loading: meQuery.isLoading || logoutMutation.isPending,

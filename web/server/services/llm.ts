@@ -1,4 +1,12 @@
-import { ENV } from "./env";
+/**
+ * LLM service (OpenAI-compatible chat completions).
+ *
+ * TODO(replace-manus): currently backed by the Manus "Forge" gateway
+ * (BUILT_IN_FORGE_API_URL / BUILT_IN_FORGE_API_KEY). Point this at a
+ * provider we own (OpenAI, Gemini, ...) and drop the Forge env vars.
+ * Callers only depend on `invokeLLM`, so the swap stays local to this file.
+ */
+import { ENV } from "../_core/env";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -212,14 +220,18 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
+// TODO(replace-manus): default kept only so existing deployments without
+// BUILT_IN_FORGE_API_URL keep working.
+const LEGACY_FORGE_URL = "https://forge.manus.im";
+
+const resolveApiUrl = () => {
+  const base = ENV.forgeApiUrl?.trim() || LEGACY_FORGE_URL;
+  return `${base.replace(/\/$/, "")}/v1/chat/completions`;
+};
 
 const assertApiKey = () => {
   if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
+    throw new Error("LLM API key is not configured (BUILT_IN_FORGE_API_KEY)");
   }
 };
 
@@ -418,37 +430,4 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   }
 
   return (await response.json()) as InvokeResult;
-}
-
-export type ModelInfo = {
-  id: string;
-  object: string;
-  created: number;
-  owned_by: string;
-};
-
-export type ModelsResponse = {
-  object: string;
-  data: ModelInfo[];
-};
-
-export async function listLLMModels(): Promise<ModelsResponse> {
-  assertApiKey();
-
-  const url = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-    : "https://forge.manus.im/v1/models";
-
-  const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${ENV.forgeApiKey}` },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
-  }
-
-  return (await response.json()) as ModelsResponse;
 }
