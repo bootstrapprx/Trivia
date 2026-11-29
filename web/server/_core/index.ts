@@ -1,5 +1,7 @@
 import "dotenv/config";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -131,6 +133,58 @@ async function startServer() {
       lmsOrigin: ENV.frappeLmsBaseUrl,
       timestamp: new Date().toISOString(),
     });
+  });
+
+  const resolveAppImageArtifact = (): { fullPath: string; fileName: string; sizeMb: number } | null => {
+    const candidateDirs = [
+      path.resolve("/app/releases"),
+      path.resolve(process.cwd(), "dist", "appimage"),
+    ];
+    for (const dir of candidateDirs) {
+      try {
+        if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+        const resolvedBase = fs.realpathSync(dir);
+        const files = fs
+          .readdirSync(resolvedBase)
+          .filter(name => /^[A-Za-z0-9._-]+\.AppImage$/.test(name))
+          .sort();
+        if (!files.length) continue;
+        const chosen = path.basename(files[files.length - 1]);
+        const resolvedFile = path.resolve(resolvedBase, chosen);
+        if (!resolvedFile.startsWith(resolvedBase + path.sep)) continue;
+        const stat = fs.statSync(resolvedFile);
+        if (!stat.isFile()) continue;
+        return {
+          fullPath: resolvedFile,
+          fileName: chosen,
+          sizeMb: Math.round((stat.size / (1024 * 1024)) * 10) / 10,
+        };
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  };
+
+  app.get("/api/downloads/desktop-info", (_req, res) => {
+    const artifact = resolveAppImageArtifact();
+    if (!artifact) {
+      return res.json({ available: false, fileName: "Trivia-Desktop.AppImage", sizeMb: 0, downloadUrl: "/api/downloads/appimage" });
+    }
+    return res.json({
+      available: true,
+      fileName: artifact.fileName,
+      sizeMb: artifact.sizeMb,
+      downloadUrl: "/api/downloads/appimage",
+    });
+  });
+
+  app.get("/api/downloads/appimage", (_req, res) => {
+    const artifact = resolveAppImageArtifact();
+    if (!artifact) {
+      return res.status(404).json({ error: "appimage-unavailable" });
+    }
+    return res.download(artifact.fullPath, artifact.fileName);
   });
 
   app.use(express.json({ limit: "50mb" }));
