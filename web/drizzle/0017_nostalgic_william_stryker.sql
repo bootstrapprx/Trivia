@@ -8,7 +8,7 @@ ALTER TABLE `questions` ADD `sourceId` varchar(140);--> statement-breakpoint
 ALTER TABLE `tracks` ADD `source` varchar(32);--> statement-breakpoint
 ALTER TABLE `tracks` ADD `sourceId` varchar(140);--> statement-breakpoint
 CREATE INDEX `modules_source_idx` ON `modules` (`source`,`sourceId`);--> statement-breakpoint
-CREATE INDEX `questions_source_idx` ON `questions` (`source`,`sourceId`);
+CREATE INDEX `questions_source_idx` ON `questions` (`source`,`sourceId`);--> statement-breakpoint
 UPDATE `tracks` SET `layer` = CASE WHEN `layer` = '180' THEN 'trivia' WHEN `layer` = 'trivia' THEN '180' ELSE `layer` END;--> statement-breakpoint
 UPDATE `attempts` SET `layer` = CASE WHEN `layer` = '180' THEN 'trivia' WHEN `layer` = 'trivia' THEN '180' ELSE `layer` END;--> statement-breakpoint
 UPDATE `study_goals` SET `layer` = CASE WHEN `layer` = '180' THEN 'trivia' WHEN `layer` = 'trivia' THEN '180' ELSE `layer` END;--> statement-breakpoint
