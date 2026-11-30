@@ -22,7 +22,7 @@
 
 - [x] Os caminhos novos aparecem no manifesto de rotas do site.
 - [x] Type-check, testes pertinentes, build de produção e formatação das fontes alteradas passam.
-- [ ] A branch é commitada e enviada, e um PR é aberto para `main`.
+- [x] A branch é commitada e enviada, e um PR é aberto para `main`.
 
 ## Pré-requisito de ativação após merge
 
