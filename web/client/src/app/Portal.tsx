@@ -185,7 +185,7 @@ export function Portal({
         />
       )}
       {active === "review" && <ReviewView onChange={handleViewChange} />}
-      {active === "tutor" && <TutorView />}
+      {active === "tutor" && <TutorView onChange={handleViewChange} />}
       {active === "stats" && <StatsView layer={layer} />}
       {active === "evolution" && (
         <EvolutionView

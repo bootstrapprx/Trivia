@@ -13,7 +13,7 @@ export async function getTutorContext(userId: number) {
   return {
     attempts: rows.length,
     average: total ? Math.round((correct / total) * 100) : 0,
-    weakestSubject: weakest?.[0] || "Direito Constitucional",
+    weakestSubject: weakest?.[0] || null,
     subjectBreakdown: subjectTotals,
   };
 }

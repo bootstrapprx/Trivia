@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildTutorMessages } from "./prompt";
 
 describe("buildTutorMessages", () => {
-  it("includes the student's question and exam-preparation context", () => {
+  it("includes the student's question without inventing performance history", () => {
     const messages = buildTutorMessages(
       "Qual a diferença entre competência privativa e concorrente?"
     );
@@ -12,6 +12,20 @@ describe("buildTutorMessages", () => {
     expect(messages[1]?.content).toContain(
       "competência privativa e concorrente"
     );
-    expect(messages[1]?.content).toContain("trilha TCU");
+    expect(messages[1]?.content).toContain("Tentativas salvas: 0");
+    expect(messages[1]?.content).toContain("ainda sem dados");
+    expect(messages[1]?.content).not.toContain("trilha TCU");
+    expect(messages[1]?.content).not.toContain("Direito Constitucional");
+  });
+
+  it("adds real performance context when provided", () => {
+    const messages = buildTutorMessages("Como melhoro?", "Ana", {
+      attempts: 12,
+      average: 75,
+      weakestSubject: "Direito Administrativo",
+    });
+    expect(messages[1]?.content).toContain("Tentativas salvas: 12");
+    expect(messages[1]?.content).toContain("Média geral: 75%");
+    expect(messages[1]?.content).toContain("Direito Administrativo");
   });
 });

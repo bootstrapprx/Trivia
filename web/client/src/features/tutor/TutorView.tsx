@@ -1,63 +1,52 @@
 import { useState } from "react";
-import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import {
-  ArrowUpRight,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpRight, Send, Sparkles } from "lucide-react";
+import { type View } from "@/app/types";
 import { PageHeader } from "@/components/PageHeader";
 
-export function TutorView() {
-  const { user } = useAuth();
-  const firstName =
-    user?.name?.trim().split(/\s+/)[0] ||
-    user?.email?.split("@")[0] ||
-    "estudante";
+type TutorMessage = { role: "tutor" | "user"; text: string };
+
+export function TutorView({ onChange }: { onChange: (view: View) => void }) {
   const tutor = trpc.tutor.ask.useMutation();
   const [input, setInput] = useState("");
-  const [suggestedTopic, setSuggestedTopic] = useState(
-    "Direito Constitucional"
-  );
-  const [messages, setMessages] = useState([
-    {
-      role: "tutor",
-      text: `Olá, ${firstName}. Que parte da sua rota você quer destravar hoje?`,
-    },
-    {
-      role: "user",
-      text: "Qual a diferença entre competência privativa e concorrente?",
-    },
-    {
-      role: "tutor",
-      text: "A competência privativa é atribuída exclusivamente a um ente. A concorrente permite que União, Estados e Distrito Federal legislem sobre o mesmo tema, respeitando as normas gerais.\n\nDepois desta explicação, recomendo revisar o artigo 24 e resolver cinco questões.",
-    },
-  ]);
-  const send = async () => {
-    if (!input.trim() || tutor.isPending) return;
-    const value = input.trim();
-    setInput("");
-    setMessages(m => [...m, { role: "user", text: value }]);
+  const [suggestedTopic, setSuggestedTopic] = useState<string | null>(null);
+  const [messages, setMessages] = useState<TutorMessage[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
+
+  const requestAnswer = async (question: string, addUserMessage: boolean) => {
+    if (tutor.isPending) return;
+    setError(null);
+    if (addUserMessage) {
+      setMessages(current => [...current, { role: "user", text: question }]);
+    }
     try {
-      const result = await tutor.mutateAsync({ question: value });
+      const result = await tutor.mutateAsync({ question });
       setSuggestedTopic(result.suggestedTopic);
-      setMessages(m => [...m, { role: "tutor", text: result.answer }]);
-    } catch {
-      setMessages(m => [
-        ...m,
-        {
-          role: "tutor",
-          text: "Neste momento estou em modo demonstração. Recomendo revisar a disciplina com menor aproveitamento e praticar cinco questões.",
-        },
+      setMessages(current => [
+        ...current,
+        { role: "tutor", text: result.answer },
       ]);
+      setFailedQuestion(null);
+      setInput("");
+    } catch {
+      setFailedQuestion(question);
+      setError("Não foi possível obter uma resposta agora. Tente novamente.");
     }
   };
+
+  const send = () => {
+    const question = input.trim();
+    if (question.length < 3 || tutor.isPending) return;
+    void requestAnswer(question, true);
+  };
+
   return (
     <div className="new-page">
       <PageHeader
         kicker="TUTOR TRIVIA"
         title="Estude conversando."
-        description="Uma explicação boa chega no momento certo."
+        description="Faça uma pergunta e receba uma explicação contextualizada."
       />
       <div className="tutor-layout-new">
         <section className="tutor-paper">
@@ -67,39 +56,81 @@ export function TutorView() {
             </div>
             <div>
               <b>Tutor de estudos</b>
-              <small>Direito Constitucional · online</small>
+              <small>As mensagens ficam nesta sessão.</small>
             </div>
           </div>
-          <div className="chat-flow">
-            {messages.map((m, i) => (
-              <div key={i} className={m.role === "user" ? "chat user" : "chat"}>
-                <span>{m.role === "user" ? "Você" : "Tutor"}</span>
-                <p>{m.text}</p>
+          <div className="chat-flow" aria-live="polite">
+            {messages.length === 0 ? (
+              <p className="reply-empty">
+                Envie uma pergunta para começar sua conversa com o tutor.
+              </p>
+            ) : (
+              messages.map((message, index) => (
+                <div
+                  key={`${index}-${message.role}`}
+                  className={message.role === "user" ? "chat user" : "chat"}
+                >
+                  <span>{message.role === "user" ? "Você" : "Tutor"}</span>
+                  <p>{message.text}</p>
+                </div>
+              ))
+            )}
+            {tutor.isPending && <p role="status">Preparando uma resposta...</p>}
+            {error && (
+              <div role="alert">
+                <p>{error}</p>
+                {failedQuestion && (
+                  <button
+                    onClick={() => void requestAnswer(failedQuestion, false)}
+                    disabled={tutor.isPending}
+                  >
+                    Tentar novamente
+                  </button>
+                )}
               </div>
-            ))}
+            )}
           </div>
           <div className="chat-input-new">
             <input
               value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && send()}
+              onChange={event => setInput(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter") send();
+              }}
               placeholder="Pergunte sobre a matéria..."
+              disabled={tutor.isPending}
             />
-            <button onClick={send}>
+            <button
+              onClick={send}
+              disabled={input.trim().length < 3 || tutor.isPending}
+              aria-label="Enviar pergunta"
+            >
               <Send size={16} />
             </button>
           </div>
         </section>
         <aside className="tutor-suggestion">
           <span className="new-kicker">PRÓXIMO PASSO</span>
-          <h3>Revisar {suggestedTopic}</h3>
-          <p>
-            O próximo tópico é calculado a partir do seu histórico de
-            tentativas.
-          </p>
-          <button>
-            Ir para revisão <ArrowUpRight size={14} />
-          </button>
+          {suggestedTopic ? (
+            <>
+              <h3>Revisar {suggestedTopic}</h3>
+              <p>Recomendação baseada no seu histórico real de tentativas.</p>
+              <button onClick={() => onChange("review")}>
+                Abrir revisão <ArrowUpRight size={14} />
+              </button>
+            </>
+          ) : (
+            <>
+              <h3>Sem recomendação por enquanto.</h3>
+              <p>
+                Registre tentativas com disciplina para receber uma sugestão
+                baseada no seu desempenho.
+              </p>
+              <button onClick={() => onChange("questions")}>
+                Abrir questões <ArrowUpRight size={14} />
+              </button>
+            </>
+          )}
         </aside>
       </div>
     </div>

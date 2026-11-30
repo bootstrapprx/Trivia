@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../../_core/trpc";
 import { invokeLLM } from "../../services/llm";
 import { buildTutorMessages } from "./prompt";
@@ -19,11 +20,14 @@ export const tutorRouter = router({
         maxTokens: 700,
       });
       const content = response.choices?.[0]?.message?.content;
+      if (typeof content !== "string" || !content.trim()) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "The tutor did not return a text response.",
+        });
+      }
       return {
-        answer:
-          typeof content === "string"
-            ? content
-            : "Não consegui formular uma resposta agora. Tente novamente em instantes.",
+        answer: content.trim(),
         suggestedTopic: context.weakestSubject,
       };
     }),

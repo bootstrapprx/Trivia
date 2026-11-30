@@ -1,8 +1,13 @@
 export function buildTutorMessages(
   question: string,
   studentName = "aluno",
-  context?: { attempts: number; average: number; weakestSubject: string }
+  context?: {
+    attempts: number;
+    average: number;
+    weakestSubject: string | null;
+  }
 ) {
+  const hasPerformanceData = Boolean(context?.attempts);
   return [
     {
       role: "system" as const,
@@ -11,7 +16,7 @@ export function buildTutorMessages(
     },
     {
       role: "user" as const,
-      content: `Contexto atual do aluno: ${studentName}. trilha TCU — Direito Constitucional. Tentativas salvas: ${context?.attempts ?? 0}. Média geral: ${context?.average ?? 0}%. Maior oportunidade de ganho: ${context?.weakestSubject || "Direito Constitucional"}.\n\nDúvida do aluno: ${question}`,
+      content: `Contexto do aluno: ${studentName}. Tentativas salvas: ${context?.attempts ?? 0}. Média geral: ${hasPerformanceData ? `${context?.average ?? 0}%` : "ainda sem dados"}. Disciplina que precisa de atenção: ${context?.weakestSubject ?? "ainda não identificada por falta de dados"}.\n\nDúvida do aluno: ${question}`,
     },
   ];
 }
