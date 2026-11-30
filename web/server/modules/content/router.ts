@@ -6,7 +6,13 @@ import {
 } from "../../integrations/frappe/contentAdapter";
 import { importAdminProcedure } from "../admin/queries";
 import { generateExamQuestions, listQuestions } from "../questions/queries";
-import { getPrimaryTrack, importEducationalContent } from "./queries";
+import {
+  getClassroomLesson,
+  getCourseById,
+  getPrimaryTrack,
+  importEducationalContent,
+  listCourseCatalog,
+} from "./queries";
 
 const difficultySchema = z.enum(["Básica", "Intermediária", "Avançada"]);
 
@@ -29,6 +35,15 @@ export const contentRouter = router({
         .optional()
     )
     .query(({ input }) => getPrimaryTrack(input?.layer)),
+  courseCatalog: publicProcedure
+    .input(z.object({ layer: z.enum(["180", "trivia", "360"]) }))
+    .query(({ input }) => listCourseCatalog(input.layer)),
+  courseById: publicProcedure
+    .input(z.object({ courseId: z.number().int().positive() }))
+    .query(({ input }) => getCourseById(input.courseId)),
+  classroomLesson: publicProcedure
+    .input(z.object({ moduleId: z.number().int().positive() }))
+    .query(({ input }) => getClassroomLesson(input.moduleId)),
   generateExam: protectedProcedure
     .input(
       z.object({

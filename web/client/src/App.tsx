@@ -41,6 +41,22 @@ function Router() {
           )}
         </Route>
       ))}
+      <Route path="/cursos/:courseId">
+        {() => (
+          <Portal
+            previewMode={previewMode}
+            onPreviewModeChange={setPreviewMode}
+          />
+        )}
+      </Route>
+      <Route path="/aulas/:moduleId">
+        {() => (
+          <Portal
+            previewMode={previewMode}
+            onPreviewModeChange={setPreviewMode}
+          />
+        )}
+      </Route>
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

@@ -15,6 +15,7 @@ describe("content adapter", () => {
                 {
                   name: "Organização do Estado",
                   subject: "Direito Constitucional",
+                  body: "<p>Conteúdo oficial da aula.</p>",
                 },
               ],
             },
@@ -34,6 +35,9 @@ describe("content adapter", () => {
     );
     expect(result.subjects[0].slug).toBe("direito-constitucional");
     expect(result.tracks[0].modules?.[0].title).toBe("Organização do Estado");
+    expect(result.tracks[0].modules?.[0].content).toBe(
+      "<p>Conteúdo oficial da aula.</p>"
+    );
     expect(result.questions[0].options).toHaveLength(2);
   });
   it("parses YAML and maps Portuguese aliases", () => {
@@ -46,6 +50,21 @@ describe("content adapter", () => {
     expect(result.questions[0].board).toBe("FGV");
     expect(result.questions[0].difficulty).toBe("Avançada");
     expect(result.questions[0].answerIndex).toBe(1);
+  });
+  it("does not invent a duration when the lesson source omits one", () => {
+    const result = normalizeContent({
+      tracks: [
+        {
+          title: "Curso real",
+          modules: [
+            { title: "Duração ausente" },
+            { title: "Duração publicada", minutes: 42 },
+          ],
+        },
+      ],
+    });
+    expect(result.tracks[0].modules?.[0].durationMinutes).toBe(0);
+    expect(result.tracks[0].modules?.[1].durationMinutes).toBe(42);
   });
   it("normalizes materials and study guides from kodoo.online", () => {
     const result = normalizeContent({

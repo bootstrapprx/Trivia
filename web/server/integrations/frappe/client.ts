@@ -1,5 +1,9 @@
 import { ENV } from "../../_core/env";
-import { normalizeContent, type NormalizedImport } from "./contentAdapter";
+import {
+  normalizeContent,
+  normalizeDurationMinutes,
+  type NormalizedImport,
+} from "./contentAdapter";
 
 export type FrappeConnectionStatus = {
   configured: boolean;
@@ -31,6 +35,9 @@ type FrappeLesson = {
   course: string;
   body?: string;
   content?: string;
+  durationMinutes?: number | string;
+  duration_minutes?: number | string;
+  minutes?: number | string;
   youtube?: string;
   quiz_id?: string;
 };
@@ -178,9 +185,12 @@ export async function fetchTriviaFromFrappe(
           title: lesson.title,
           subject,
           type: lesson.quiz_id ? "questoes" : lesson.youtube ? "video" : "aula",
-          durationMinutes: 25,
+          durationMinutes: normalizeDurationMinutes(
+            lesson.durationMinutes ?? lesson.duration_minutes ?? lesson.minutes
+          ),
           orderIndex: modules.length + 1,
           url: lesson.youtube || undefined,
+          content: lesson.body || lesson.content || undefined,
           source: "frappe-lms",
           sourceId: lesson.name,
         });

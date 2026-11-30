@@ -3,6 +3,7 @@
 @import "./app/shell.css";
 @import "./features/dashboard/dashboard.css";
 @import "./features/route/route.css";
+@import "./features/courses/courses.css";
 @import "./features/questions/questions.css";
 @import "./features/mock-exams/mock-exams.css";
 @import "./features/exam-builder/exam-builder.css";

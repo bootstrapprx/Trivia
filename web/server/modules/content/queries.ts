@@ -1,4 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
+import sanitizeHtml from "sanitize-html";
 import {
   type Module,
   modules,
@@ -202,9 +203,10 @@ export async function importEducationalContent(content: NormalizedImport) {
             subjectId,
             title: module.title,
             type: module.type || "aula",
-            durationMinutes: module.durationMinutes || 25,
+            durationMinutes: module.durationMinutes ?? 0,
             orderIndex: module.orderIndex || modulesCreated + 1,
             videoUrl: module.url || null,
+            content: module.content || existingModule.content || null,
           })
           .where(eq(modules.id, existingModule.id));
       } else {
@@ -213,9 +215,10 @@ export async function importEducationalContent(content: NormalizedImport) {
           subjectId,
           title: module.title,
           type: module.type || "aula",
-          durationMinutes: module.durationMinutes || 25,
+          durationMinutes: module.durationMinutes ?? 0,
           orderIndex: module.orderIndex || modulesCreated + 1,
           videoUrl: module.url || null,
+          content: module.content || null,
           source: module.source || null,
           sourceId: module.sourceId || null,
         });
@@ -332,5 +335,182 @@ export async function importEducationalContent(content: NormalizedImport) {
     modulesCreated,
     questionsCreated,
     materialsCreated,
+  };
+}
+
+const lessonAllowedTags = [
+  ...sanitizeHtml.defaults.allowedTags,
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "figure",
+  "figcaption",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+];
+
+export function sanitizeLessonContent(content: string | null | undefined) {
+  if (!content) return "";
+  return sanitizeHtml(content, {
+    allowedTags: lessonAllowedTags,
+    allowedAttributes: {
+      a: ["href", "name", "target", "rel"],
+      img: ["src", "alt", "title", "width", "height"],
+      th: ["colspan", "rowspan"],
+      td: ["colspan", "rowspan"],
+    },
+    allowedSchemes: ["http", "https", "mailto"],
+    allowedSchemesByTag: { img: ["http", "https"] },
+    transformTags: {
+      a: (_tagName, attributes) => ({
+        tagName: "a",
+        attribs: {
+          ...attributes,
+          target: "_blank",
+          rel: "noopener noreferrer",
+        },
+      }),
+    },
+  });
+}
+
+export async function listCourseCatalog(layer: LearningLayer) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      id: tracks.id,
+      title: tracks.title,
+      exam: tracks.exam,
+      layer: tracks.layer,
+      description: tracks.description,
+      moduleId: modules.id,
+      durationMinutes: modules.durationMinutes,
+    })
+    .from(tracks)
+    .leftJoin(modules, eq(modules.trackId, tracks.id))
+    .where(eq(tracks.layer, layer))
+    .orderBy(asc(tracks.title), asc(modules.orderIndex), asc(modules.id));
+  const courses = new Map<
+    number,
+    {
+      id: number;
+      title: string;
+      exam: string;
+      layer: LearningLayer;
+      description: string | null;
+      moduleCount: number;
+      durationMinutes: number;
+      durationKnown: boolean;
+    }
+  >();
+  for (const row of rows) {
+    const course = courses.get(row.id) ?? {
+      id: row.id,
+      title: row.title,
+      exam: row.exam,
+      layer: row.layer,
+      description: row.description,
+      moduleCount: 0,
+      durationMinutes: 0,
+      durationKnown: true,
+    };
+    if (row.moduleId !== null) {
+      course.moduleCount += 1;
+      const lessonDuration = Number(row.durationMinutes ?? 0);
+      if (lessonDuration > 0) course.durationMinutes += lessonDuration;
+      else course.durationKnown = false;
+    }
+    courses.set(row.id, course);
+  }
+  return Array.from(courses.values()).map(({ durationKnown, ...course }) => ({
+    ...course,
+    durationMinutes:
+      course.moduleCount > 0 && durationKnown ? course.durationMinutes : null,
+  }));
+}
+
+export async function getCourseById(courseId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const course = (
+    await db.select().from(tracks).where(eq(tracks.id, courseId)).limit(1)
+  )[0];
+  if (!course) return null;
+  const lessons = await db
+    .select({
+      id: modules.id,
+      title: modules.title,
+      type: modules.type,
+      durationMinutes: modules.durationMinutes,
+      orderIndex: modules.orderIndex,
+      subjectName: subjects.name,
+    })
+    .from(modules)
+    .leftJoin(subjects, eq(subjects.id, modules.subjectId))
+    .where(eq(modules.trackId, courseId))
+    .orderBy(asc(modules.orderIndex), asc(modules.id));
+  return { course, lessons };
+}
+
+export async function getClassroomLesson(moduleId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const lesson = (
+    await db
+      .select({
+        id: modules.id,
+        trackId: modules.trackId,
+        title: modules.title,
+        type: modules.type,
+        durationMinutes: modules.durationMinutes,
+        orderIndex: modules.orderIndex,
+        videoUrl: modules.videoUrl,
+        content: modules.content,
+        subjectName: subjects.name,
+        courseTitle: tracks.title,
+        courseExam: tracks.exam,
+        courseLayer: tracks.layer,
+        courseDescription: tracks.description,
+      })
+      .from(modules)
+      .innerJoin(tracks, eq(tracks.id, modules.trackId))
+      .leftJoin(subjects, eq(subjects.id, modules.subjectId))
+      .where(eq(modules.id, moduleId))
+      .limit(1)
+  )[0];
+  if (!lesson) return null;
+  const sequence = await db
+    .select({ id: modules.id, title: modules.title })
+    .from(modules)
+    .where(eq(modules.trackId, lesson.trackId))
+    .orderBy(asc(modules.orderIndex), asc(modules.id));
+  const position = sequence.findIndex(item => item.id === lesson.id);
+  return {
+    course: {
+      id: lesson.trackId,
+      title: lesson.courseTitle,
+      exam: lesson.courseExam,
+      layer: lesson.courseLayer,
+      description: lesson.courseDescription,
+    },
+    lesson: {
+      id: lesson.id,
+      title: lesson.title,
+      type: lesson.type,
+      durationMinutes: lesson.durationMinutes,
+      subject: lesson.subjectName || "Conteúdo do curso",
+      videoUrl: lesson.videoUrl,
+      content: sanitizeLessonContent(lesson.content),
+    },
+    position: position < 0 ? 1 : position + 1,
+    totalLessons: sequence.length,
+    previous: position > 0 ? sequence[position - 1] : null,
+    next: position >= 0 ? (sequence[position + 1] ?? null) : null,
   };
 }

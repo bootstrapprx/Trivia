@@ -11,6 +11,9 @@ import { Mark } from "@/components/Mark";
 import { AchievementsView } from "@/features/achievements/AchievementsView";
 import { AdminView } from "@/features/admin/AdminView";
 import { CalendarView } from "@/features/calendar/CalendarView";
+import { ClassroomView } from "@/features/courses/ClassroomView";
+import { CourseCatalogView } from "@/features/courses/CourseCatalogView";
+import { CourseDetailView } from "@/features/courses/CourseDetailView";
 import { CommunityView } from "@/features/community/CommunityView";
 import { DashboardView } from "@/features/dashboard/DashboardView";
 import { EvolutionView } from "@/features/evolution/EvolutionView";
@@ -56,7 +59,13 @@ export function Portal({
     document.body.classList.toggle("dark-mode", dark);
   }, [dark]);
 
-  const active: View = viewFromPath(location) ?? "home";
+  const courseDetailPath = /^\/cursos\/([^/]+)\/?$/.exec(location);
+  const classroomPath = /^\/aulas\/([^/]+)\/?$/.exec(location);
+  const active: View =
+    viewFromPath(location) ??
+    (courseDetailPath || classroomPath ? "courses" : "home");
+  const courseId = courseDetailPath ? Number(courseDetailPath[1]) : null;
+  const moduleId = classroomPath ? Number(classroomPath[1]) : null;
   const [preparedExam, setPreparedExam] = useState<{
     questionIds: number[];
     title: string;
@@ -174,6 +183,13 @@ export function Portal({
       {active === "route" && (
         <RouteView onChange={handleViewChange} layer={layer} />
       )}
+      {active === "courses" && !courseDetailPath && !classroomPath && (
+        <CourseCatalogView layer={layer} dark={dark} />
+      )}
+      {courseId !== null && (
+        <CourseDetailView courseId={courseId} dark={dark} />
+      )}
+      {moduleId !== null && <ClassroomView moduleId={moduleId} dark={dark} />}
       {active === "questions" && (
         <QuestionsView onChange={handleViewChange} layer={layer} />
       )}
