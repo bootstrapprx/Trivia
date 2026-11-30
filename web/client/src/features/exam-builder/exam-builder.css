@@ -1,0 +1,71 @@
+.generator-layout {
+  display:grid;
+  grid-template-columns:1fr .8fr;
+  gap:16px;
+}
+
+.generator-form,.generator-result {
+  padding:30px;
+  border-top:3px solid #244c45;
+  background:#f9f8f4;
+}
+
+.generator-form h2 {
+  margin:15px 0 24px;
+  color:#2e473f;
+  font-family:'DM Serif Display',serif;
+  font-size:29px;
+  font-weight:400;
+}
+
+.generator-form label {
+  display:block;
+  margin-top:17px;
+  color:#63746b;
+  font-size:10px;
+  font-weight:700;
+}
+
+.generator-form select {
+  display:block;
+  width:100%;
+  margin-top:7px;
+  padding:11px;
+  border:1px solid #d5d9d1;
+  color:#40544d;
+  background:#fff;
+  font-size:11px;
+}
+
+.generator-button {
+  margin-top:27px;
+  width:100%;
+}
+
+.generator-result {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:380px;
+  color:#fff;
+  background:#214844;
+}
+
+.generator-result>svg { color:#e7b371; }
+
+.generator-result h3,.generator-result h2 {
+  margin:18px 0 8px;
+  font-family:'DM Serif Display',serif;
+  font-size:30px;
+  font-weight:400;
+}
+
+.generator-result p {
+  color:#b6c9bf;
+  font-size:11px;
+  line-height:1.5;
+}
+
+.generator-result.ready h2 { color:#fff; }
+
+.generator-result .paper-button { align-self:flex-start; }

@@ -1,0 +1,8 @@
+.module-line span { min-width:0; }
+
+.module-line b {
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}

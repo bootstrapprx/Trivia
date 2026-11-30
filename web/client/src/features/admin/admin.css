@@ -1,0 +1,153 @@
+.admin-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);
+  gap:18px;
+}
+
+.admin-import-panel,.admin-preview,.moderation-panel {
+  padding:22px;
+  background:#f9f8f4;
+  border:1px solid #d8dad2;
+}
+
+.admin-dropzone {
+  position:relative;
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  padding:30px;
+  border:1px dashed #c9b47f;
+  background:#fffaf0;
+  text-align:center;
+}
+
+.admin-dropzone svg { color:#d36b52; }
+
+.admin-dropzone b {
+  color:#405b51;
+  font-size:14px;
+}
+
+.admin-dropzone small,.admin-preview>small {
+  color:#89968e;
+  font-size:10px;
+}
+
+.admin-dropzone input {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+}
+
+.admin-format {
+  display:flex;
+  gap:6px;
+  margin:15px 0;
+}
+
+.admin-format button {
+  padding:8px 16px;
+  border:1px solid #d8dad2;
+  background:transparent;
+  color:#60736a;
+  font-size:10px;
+}
+
+.admin-format button.selected {
+  border-color:#d36b52;
+  color:#d36b52;
+  background:#fff3ed;
+}
+
+.admin-payload {
+  width:100%;
+  min-height:220px;
+  padding:14px;
+  border:1px solid #d8dad2;
+  background:#fff;
+  color:#40544d;
+  font:12px/1.6 monospace;
+  resize:vertical;
+}
+
+.admin-preview {
+  background:#214844;
+  color:#e9f1e9;
+}
+
+.admin-preview h2 {
+  margin:16px 0 10px;
+  color:#fff1d2;
+  font:28px Georgia;
+}
+
+.admin-preview p {
+  color:#c8ddd5;
+  font-size:12px;
+  line-height:1.5;
+}
+
+.admin-metrics {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:9px;
+  margin:20px 0;
+}
+
+.admin-metrics b {
+  padding:14px;
+  border:1px solid rgba(230,179,108,.3);
+  color:#f0bd63;
+  font:26px Georgia;
+}
+
+.admin-metrics small {
+  display:block;
+  margin-top:4px;
+  color:#c8ddd5;
+  font:10px Arial;
+}
+
+.admin-success {
+  margin:14px 0 0;
+  color:#4b7767;
+  font-size:11px;
+}
+
+.moderation-panel { margin-top:18px; }
+
+.dark-mode .admin-import-panel,.dark-mode .admin-preview,.dark-mode .moderation-panel {
+  border-color:#2a423d;
+  background:#162724;
+}
+
+.dark-mode .admin-dropzone,.dark-mode .admin-payload {
+  border-color:#35514a;
+  background:#19302c;
+  color:#d5e1d9;
+}
+
+.moderation-filters {
+  display:grid;
+  grid-template-columns:1fr 1.4fr 1fr 1fr;
+  gap:8px;
+  padding:14px 0;
+}
+
+.moderation-filters select,.moderation-filters input {
+  min-width:0;
+  padding:9px;
+  border:1px solid #d8dad2;
+  background:#fff;
+  color:#53665d;
+  font-size:10px;
+}
+
+.dark-mode .moderation-filters select,.dark-mode .moderation-filters input {
+  border-color:#35514a;
+  background:#19302c;
+  color:#d5e1d9;
+}

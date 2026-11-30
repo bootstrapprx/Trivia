@@ -1,0 +1,145 @@
+.mock-feature {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:36px;
+  background:#214844;
+  color:#fff;
+}
+
+.mock-feature h2 {
+  margin:18px 0 7px;
+  font-family:'DM Serif Display',serif;
+  font-size:34px;
+  font-weight:400;
+}
+
+.mock-feature p {
+  color:#b1c5bc;
+  font-size:12px;
+}
+
+.mock-meta {
+  display:flex;
+  gap:16px;
+  margin-top:22px;
+  color:#c5d6ce;
+  font-size:10px;
+}
+
+.mock-meta span {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+
+.mock-index {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  color:#e9b673;
+  font-family:'DM Serif Display',serif;
+  font-size:100px;
+  line-height:.7;
+}
+
+.mock-index small {
+  font-family:'DM Sans';
+  font-size:11px;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+}
+
+.mock-history { margin-top:34px; }
+
+.attempts {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+}
+
+.attempts>div {
+  padding:18px;
+  border:1px solid #d8dad2;
+  background:#f9f8f4;
+}
+
+.attempts b {
+  display:block;
+  color:#d96d53;
+  font-family:'DM Serif Display',serif;
+  font-size:31px;
+  font-weight:400;
+}
+
+.attempts span {
+  color:#8d9890;
+  font-size:10px;
+}
+
+.mock-running {
+  max-width:760px;
+  margin:0 auto;
+  padding:30px;
+  border:1px solid #d6d8d0;
+  border-top:3px solid #244c45;
+  background:#f9f8f4;
+}
+
+.mock-running h2 {
+  margin:19px 0;
+  color:#2d443d;
+  font-family:'DM Serif Display',serif;
+  font-size:30px;
+  font-weight:400;
+}
+
+.mock-running h2 small {
+  color:#999f98;
+  font-family:'DM Sans';
+  font-size:12px;
+}
+
+.mock-running [data-slot=progress] { height:5px; }
+
+.mock-running>p {
+  margin:27px 0 15px;
+  color:#4a5c55;
+  font-size:13px;
+  line-height:1.5;
+}
+
+.mock-running>button {
+  width:100%;
+  display:flex;
+  gap:11px;
+  align-items:center;
+  margin-top:8px;
+  padding:11px;
+  border:1px solid #dfe0d8;
+  background:#fff;
+  color:#4b5b55;
+  text-align:left;
+  font-size:11px;
+}
+
+.mock-running>button i {
+  width:23px;
+  height:23px;
+  display:grid;
+  place-items:center;
+  background:#f0efe9;
+  border-radius:3px;
+  font-style:normal;
+  font-weight:700;
+}
+
+.mock-actions {
+  display:flex;
+  justify-content:space-between;
+  margin-top:20px;
+  padding-top:17px;
+  border-top:1px solid #e1e2db;
+}
+
+.attempts-table .section-head { margin-bottom:10px; }

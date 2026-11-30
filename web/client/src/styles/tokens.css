@@ -1,0 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root { font-family: 'DM Sans', sans-serif; color: #202827; background: #f2f0ea; --background:#f2f0ea; --foreground:#202827; --primary:#e76f51; --primary-foreground:#fff; --muted-foreground:#7e8580; --border:#dcdcd4; --radius:.55rem; }
+*{box-sizing:border-box} html,body,#root{min-height:100%} body{margin:0;background:#f2f0ea;color:#202827} button,input{font:inherit} button{cursor:pointer}
+@theme inline{--color-background:var(--background);--color-foreground:var(--foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-border:var(--border);--color-muted-foreground:var(--muted-foreground);--radius-sm:calc(var(--radius) - 3px);--radius-md:calc(var(--radius) - 1px);--radius-lg:var(--radius)}
