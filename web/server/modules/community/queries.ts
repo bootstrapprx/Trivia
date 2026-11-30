@@ -6,13 +6,18 @@ import {
 } from "../../../drizzle/schema";
 import { getDb } from "../../_core/db";
 
+async function requireCommunityDb() {
+  const db = await getDb();
+  if (!db) throw new Error("The community database is unavailable.");
+  return db;
+}
+
 export function calculateContributionScore(posts: number, comments: number) {
   return Math.max(0, posts) * 3 + Math.max(0, comments) * 2;
 }
 
 export async function listCommunityPosts() {
-  const db = await getDb();
-  if (!db) return [];
+  const db = await requireCommunityDb();
   return db
     .select({
       id: communityPosts.id,
@@ -47,8 +52,7 @@ export async function addCommunityPost(
   body: string,
   tag: string
 ) {
-  const db = await getDb();
-  if (!db) return undefined;
+  const db = await requireCommunityDb();
   const result = await db
     .insert(communityPosts)
     .values({ userId, title, body, tag });
@@ -61,8 +65,7 @@ export async function addCommunityPost(
 }
 
 export async function listCommunityLeaderboard() {
-  const db = await getDb();
-  if (!db) return [];
+  const db = await requireCommunityDb();
   const rows = await db
     .select({
       userId: users.id,
@@ -81,19 +84,20 @@ export async function listCommunityLeaderboard() {
       )
     )
     .limit(8);
-  return rows.map((row, index) => ({
-    ...row,
-    score: calculateContributionScore(
-      Number(row.posts || 0),
-      Number(row.comments || 0)
-    ),
-    position: index + 1,
-  }));
+  return rows
+    .filter(row => Number(row.posts || 0) + Number(row.comments || 0) > 0)
+    .map((row, index) => ({
+      ...row,
+      score: calculateContributionScore(
+        Number(row.posts || 0),
+        Number(row.comments || 0)
+      ),
+      position: index + 1,
+    }));
 }
 
 export async function listCommunityReplies(postId: number) {
-  const db = await getDb();
-  if (!db) return [];
+  const db = await requireCommunityDb();
   return db
     .select({
       id: communityReplies.id,
@@ -115,14 +119,13 @@ export async function addCommunityReply(
   postId: number,
   body: string
 ) {
-  const db = await getDb();
-  if (!db) return undefined;
+  const db = await requireCommunityDb();
   const post = await db
     .select({ id: communityPosts.id })
     .from(communityPosts)
     .where(eq(communityPosts.id, postId))
     .limit(1);
-  if (!post[0]) return undefined;
+  if (!post[0]) throw new Error("The community post was not found.");
   const result = await db
     .insert(communityReplies)
     .values({ postId, userId, body });

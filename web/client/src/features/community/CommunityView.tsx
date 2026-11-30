@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import {
-  Medal,
-  MessageCircle,
-  Send,
-} from "lucide-react";
+import { Medal, MessageCircle, Send } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 
 export function CommunityView() {
@@ -16,7 +12,7 @@ export function CommunityView() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [replyDraft, setReplyDraft] = useState("");
   const replies = trpc.community.replies.useQuery(
-    { postId: expanded || 0 },
+    { postId: expanded ?? 0 },
     { enabled: expanded !== null }
   );
   const create = trpc.community.create.useMutation({
@@ -34,56 +30,34 @@ export function CommunityView() {
       setReplyDraft("");
     },
   });
-  const fallback = [
-    {
-      id: "demo-1",
-      author: "Camila R.",
-      title: "Como vocês revisam competências legislativas?",
-      body: "Montei um mapa mental com LIMPE e consegui lembrar dos princípios na hora da prova.",
-      tag: "Direito Constitucional",
-      replyCount: 8,
-    },
-    {
-      id: "demo-2",
-      author: "Rafael M.",
-      title: "Material: resumos de Português para FGV",
-      body: "Compartilhei meu método de revisão de regência e concordância.",
-      tag: "Português",
-      replyCount: 14,
-    },
-  ];
-  const posts = query.data?.length
-    ? query.data.map(post => ({
-        ...post,
-        author: post.author || "Aluno Trivia",
-        replyCount: Number(post.replyCount || 0),
-      }))
-    : fallback;
-  const board = leaderboard.data?.length
-    ? leaderboard.data
-    : [
-        { position: 1, name: "Camila R.", posts: 18, comments: 31, score: 116 },
-        { position: 2, name: "Rafael M.", posts: 14, comments: 24, score: 90 },
-        { position: 3, name: "Você", posts: 8, comments: 12, score: 48 },
-      ];
+
+  const posts = query.data ?? [];
+  const board = leaderboard.data ?? [];
+  const trendingTopics = Array.from(
+    posts.reduce((counts, post) => {
+      counts.set(post.tag, (counts.get(post.tag) ?? 0) + 1);
+      return counts;
+    }, new Map<string, number>())
+  )
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, 3);
+
   const publish = () => {
-    if (!draft.trim() || create.isPending) return;
+    const body = draft.trim();
+    if (!body || create.isPending) return;
     create.mutate({
-      title: "Nova contribuição da comunidade",
-      body: draft.trim(),
+      title: body.slice(0, 180),
+      body,
       tag: "Dica de estudo",
     });
   };
+
   const publishReply = () => {
-    if (
-      !replyDraft.trim() ||
-      expanded === null ||
-      typeof expanded !== "number" ||
-      reply.isPending
-    )
-      return;
-    reply.mutate({ postId: expanded, body: replyDraft.trim() });
+    const body = replyDraft.trim();
+    if (!body || expanded === null || reply.isPending) return;
+    reply.mutate({ postId: expanded, body });
   };
+
   return (
     <div className="new-page">
       <PageHeader
@@ -96,136 +70,196 @@ export function CommunityView() {
           <div className="community-compose">
             <textarea
               value={draft}
-              onChange={e => setDraft(e.target.value)}
+              onChange={event => setDraft(event.target.value)}
               placeholder={
                 user
                   ? "Compartilhe uma dúvida, dica ou material..."
                   : "Entre para publicar na comunidade..."
               }
             />
-            <button className="new-primary" onClick={publish} disabled={!user}>
+            <button
+              className="new-primary"
+              onClick={publish}
+              disabled={!user || draft.trim().length < 3 || create.isPending}
+            >
               {create.isPending ? "Publicando..." : "Publicar contribuição"}
             </button>
+            {create.isError && (
+              <p role="alert">
+                Não foi possível publicar. Verifique sua conexão e tente
+                novamente.
+              </p>
+            )}
           </div>
-          {posts.map((post: any) => {
-            const isOpen = expanded === post.id;
-            const postProf =
-              post.authorRole === "professor" || post.authorRole === "admin";
-            return (
-              <article className="community-post" key={post.id || post.title}>
-                <div className="post-avatar">{post.author[0]}</div>
-                <div className="post-body">
-                  <small>
-                    {post.author}
-                    {postProf
-                      ? " · Professor Trivia"
-                      : " · contribuição da comunidade"}
-                  </small>
-                  <h3>{post.title}</h3>
-                  <p>{post.body}</p>
-                  <div className="post-meta">
-                    <span>
-                      {post.tag} · {post.replyCount} respostas
-                    </span>
-                    <button
-                      className="under-link"
-                      onClick={() => {
-                        setExpanded(
-                          typeof post.id === "number"
-                            ? isOpen
-                              ? null
-                              : post.id
-                            : null
-                        );
-                        setReplyDraft("");
-                      }}
-                    >
-                      {isOpen ? "Fechar conversa" : "Ver conversa"}{" "}
-                      <MessageCircle size={14} />
-                    </button>
-                  </div>
-                  {isOpen && (
-                    <div className="community-replies">
-                      <div className="reply-list">
-                        {replies.data?.length ? (
-                          replies.data.map((item: any) => (
-                            <p key={item.id}>
-                              <b>
-                                {item.author || "Aluno Trivia"}
-                                {item.authorRole === "professor" ||
-                                item.authorRole === "admin"
-                                  ? " · Professor"
-                                  : ""}
-                              </b>
-                              {item.body}
+
+          {query.isLoading ? (
+            <p role="status">Carregando publicações...</p>
+          ) : query.isError ? (
+            <div role="alert">
+              <p>Não foi possível carregar a comunidade.</p>
+              <button onClick={() => query.refetch()}>Tentar novamente</button>
+            </div>
+          ) : posts.length === 0 ? (
+            <p className="reply-empty">
+              Ainda não há publicações. Compartilhe a primeira contribuição.
+            </p>
+          ) : (
+            posts.map(post => {
+              const isOpen = expanded === post.id;
+              const postProf =
+                post.authorRole === "professor" || post.authorRole === "admin";
+              return (
+                <article className="community-post" key={post.id}>
+                  <div className="post-avatar">{post.author?.[0] ?? "?"}</div>
+                  <div className="post-body">
+                    <small>
+                      {post.author || "Estudante"}
+                      {postProf
+                        ? " · Professor Trivia"
+                        : " · contribuição da comunidade"}
+                    </small>
+                    <h3>{post.title}</h3>
+                    <p>{post.body}</p>
+                    <div className="post-meta">
+                      <span>
+                        {post.tag} · {Number(post.replyCount || 0)} respostas
+                      </span>
+                      <button
+                        className="under-link"
+                        onClick={() => {
+                          setExpanded(isOpen ? null : post.id);
+                          setReplyDraft("");
+                        }}
+                      >
+                        {isOpen ? "Fechar conversa" : "Ver conversa"}{" "}
+                        <MessageCircle size={14} />
+                      </button>
+                    </div>
+                    {isOpen && (
+                      <div className="community-replies">
+                        <div className="reply-list">
+                          {replies.isLoading ? (
+                            <p role="status">Carregando respostas...</p>
+                          ) : replies.isError ? (
+                            <div role="alert">
+                              <p>Não foi possível carregar as respostas.</p>
+                              <button onClick={() => replies.refetch()}>
+                                Tentar novamente
+                              </button>
+                            </div>
+                          ) : replies.data?.length ? (
+                            replies.data.map(item => (
+                              <p key={item.id}>
+                                <b>
+                                  {item.author || "Estudante"}
+                                  {item.authorRole === "professor" ||
+                                  item.authorRole === "admin"
+                                    ? " · Professor"
+                                    : ""}
+                                </b>{" "}
+                                {item.body}
+                              </p>
+                            ))
+                          ) : (
+                            <p className="reply-empty">
+                              Ainda não há respostas. Seja o primeiro a
+                              contribuir.
                             </p>
-                          ))
+                          )}
+                        </div>
+                        {user ? (
+                          <div className="comment-form">
+                            <input
+                              value={replyDraft}
+                              onChange={event =>
+                                setReplyDraft(event.target.value)
+                              }
+                              placeholder="Escreva uma resposta útil..."
+                            />
+                            <button
+                              onClick={publishReply}
+                              disabled={!replyDraft.trim() || reply.isPending}
+                              aria-label="Enviar resposta"
+                            >
+                              <Send size={15} />
+                            </button>
+                            {reply.isError && (
+                              <p role="alert">
+                                Não foi possível enviar. Tente novamente.
+                              </p>
+                            )}
+                          </div>
                         ) : (
-                          <p className="reply-empty">
-                            Ainda não há respostas. Seja o primeiro a
-                            contribuir.
-                          </p>
+                          <small>Entre na conta para responder.</small>
                         )}
                       </div>
-                      {user ? (
-                        <div className="comment-form">
-                          <input
-                            value={replyDraft}
-                            onChange={e => setReplyDraft(e.target.value)}
-                            placeholder="Escreva uma resposta útil..."
-                          />
-                          <button
-                            onClick={publishReply}
-                            disabled={reply.isPending}
-                          >
-                            <Send size={15} />
-                          </button>
-                        </div>
-                      ) : (
-                        <small>Entre na conta para responder.</small>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          )}
         </section>
+
         <aside className="community-aside">
           <span className="new-kicker">RANKING DE CONTRIBUIÇÃO</span>
           <h3>Quem faz a comunidade avançar.</h3>
           <p>
-            Pontuação por posts publicados e respostas úteis. Quanto mais você
-            ajuda, mais sobe.
+            A pontuação considera publicações e respostas compartilhadas na
+            comunidade.
           </p>
           <div className="leaderboard">
-            {board.slice(0, 5).map((item: any) => (
-              <div
-                className={`leaderboard-row ${item.name === "Você" ? "current" : ""}`}
-                key={`${item.position}-${item.name}`}
-              >
-                <span className="leaderboard-position">
-                  {item.position === 1 ? (
-                    <Medal size={16} />
-                  ) : (
-                    `0${item.position}`
-                  )}
-                </span>
-                <span>
-                  <b>{item.name || "Aluno Trivia"}</b>
-                  <small>
-                    {item.posts} posts · {item.comments} respostas
-                  </small>
-                </span>
-                <strong>{item.score} pts</strong>
+            {leaderboard.isLoading ? (
+              <p role="status">Carregando ranking...</p>
+            ) : leaderboard.isError ? (
+              <div role="alert">
+                <p>Não foi possível carregar o ranking.</p>
+                <button onClick={() => leaderboard.refetch()}>
+                  Tentar novamente
+                </button>
               </div>
-            ))}
+            ) : board.length === 0 ? (
+              <p className="reply-empty">
+                O ranking aparecerá quando houver contribuições.
+              </p>
+            ) : (
+              board.slice(0, 5).map(item => (
+                <div
+                  className={`leaderboard-row ${item.userId === user?.id ? "current" : ""}`}
+                  key={`${item.position}-${item.userId}`}
+                >
+                  <span className="leaderboard-position">
+                    {item.position === 1 ? (
+                      <Medal size={16} />
+                    ) : (
+                      `0${item.position}`
+                    )}
+                  </span>
+                  <span>
+                    <b>{item.name || "Estudante"}</b>
+                    <small>
+                      {item.posts} publicações · {item.comments} respostas
+                    </small>
+                  </span>
+                  <strong>{item.score} pts</strong>
+                </div>
+              ))
+            )}
           </div>
-          <h3>Em alta</h3>
-          <p>
-            Direito Constitucional, Português e controle externo estão entre os
-            tópicos mais discutidos.
-          </p>
+          <h3>Tópicos ativos</h3>
+          {query.isLoading ? (
+            <p role="status">Carregando tópicos...</p>
+          ) : query.isError ? (
+            <p>Os tópicos não puderam ser carregados.</p>
+          ) : trendingTopics.length ? (
+            <p>
+              {trendingTopics
+                .map(([tag, count]) => `${tag} (${count})`)
+                .join(" · ")}
+            </p>
+          ) : (
+            <p>Os tópicos aparecerão após as primeiras publicações.</p>
+          )}
         </aside>
       </div>
     </div>
