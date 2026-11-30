@@ -1,0 +1,190 @@
+import { useEffect, useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { LandingPage } from "@/features/landing/LandingPage";
+import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
+import { Shell } from "@/app/Shell";
+import { pathForView, viewFromPath } from "@/app/nav";
+import { STORAGE_KEYS, readStoredString, writeStored } from "@/app/storage";
+import { type View, type LearningLayer } from "@/app/types";
+import { Mark } from "@/components/Mark";
+import { AchievementsView } from "@/features/achievements/AchievementsView";
+import { AdminView } from "@/features/admin/AdminView";
+import { CalendarView } from "@/features/calendar/CalendarView";
+import { CommunityView } from "@/features/community/CommunityView";
+import { DashboardView } from "@/features/dashboard/DashboardView";
+import { EvolutionView } from "@/features/evolution/EvolutionView";
+import { ExamBuilderView } from "@/features/exam-builder/ExamBuilderView";
+import { MaterialsView } from "@/features/materials/MaterialsView";
+import { MockExamsView } from "@/features/mock-exams/MockExamsView";
+import { NotebookView } from "@/features/notebook/NotebookView";
+import { NotificationHistoryView } from "@/features/notifications/NotificationHistoryView";
+import { AdaptivePlanView } from "@/features/plan/AdaptivePlanView";
+import { ProfessorDashboardView } from "@/features/professor/ProfessorDashboardView";
+import { QuestionsView } from "@/features/questions/QuestionsView";
+import { ReviewView } from "@/features/review/ReviewView";
+import { RouteView } from "@/features/route/RouteView";
+import { StatsView } from "@/features/stats/StatsView";
+import { TutorView } from "@/features/tutor/TutorView";
+
+export function Portal({
+  forceLanding = false,
+  previewMode = false,
+  onPreviewModeChange,
+}: {
+  forceLanding?: boolean;
+  previewMode?: boolean;
+  onPreviewModeChange?: (value: boolean) => void;
+}) {
+  const { user, loading } = useAuth();
+  const [location, setLocation] = useLocation();
+  const [dark, setDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      readStoredString(STORAGE_KEYS.theme) === "dark"
+  );
+  const toggleTheme = () =>
+    setDark(value => {
+      const next = !value;
+      writeStored(STORAGE_KEYS.theme, next ? "dark" : "light");
+      return next;
+    });
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.classList.toggle("dark-mode", dark);
+    document.body.classList.toggle("dark-mode", dark);
+  }, [dark]);
+
+  const active: View = viewFromPath(location) ?? "home";
+  const handleViewChange = (view: View) => setLocation(pathForView(view));
+
+  useEffect(() => {
+    if (loading || forceLanding) return;
+    if ((user || previewMode) && location === "/") {
+      setLocation(pathForView("home"), { replace: true });
+    }
+  }, [forceLanding, loading, location, previewMode, setLocation, user]);
+
+  const [layer, setLayer] = useState<LearningLayer>(() => {
+    const saved = readStoredString(STORAGE_KEYS.layer);
+    return saved === "180" || saved === "trivia" || saved === "360"
+      ? saved
+      : "trivia";
+  });
+  const layerProgress = trpc.layers.progress.useQuery(undefined, {
+    enabled: Boolean(user),
+  });
+  const unlocked = (layerProgress.data?.unlocked || [
+    "trivia",
+    "180",
+    "360",
+  ]) as LearningLayer[];
+
+  useEffect(() => {
+    const recommended = layerProgress.data?.recommendedLayer as
+      | LearningLayer
+      | undefined;
+    if (
+      recommended &&
+      unlocked.includes(recommended) &&
+      (!unlocked.includes(layer) ||
+        ["trivia", "180", "360"].indexOf(recommended) >
+          ["trivia", "180", "360"].indexOf(layer))
+    ) {
+      setLayer(recommended);
+      writeStored(STORAGE_KEYS.layer, recommended);
+    }
+  }, [layerProgress.data?.recommendedLayer, layer, unlocked.join(",")]);
+
+  if (loading && !forceLanding && !previewMode) {
+    return (
+      <div className={`portal-boot-screen ${dark ? "dark-mode" : ""}`}>
+        <div className="portal-boot-card">
+          <Mark />
+          <span>Preparando sua estação Trivia…</span>
+        </div>
+      </div>
+    );
+  }
+
+  const showLanding = forceLanding || (!user && !previewMode);
+  if (showLanding) {
+    return (
+      <LandingPage
+        isAuthenticated={Boolean(user)}
+        userName={user?.name || user?.email}
+        dark={dark}
+        onToggleTheme={toggleTheme}
+        onEnterPreview={() => {
+          onPreviewModeChange?.(true);
+          setLocation(pathForView("home"));
+        }}
+        onGoToPortal={() => {
+          onPreviewModeChange?.(false);
+          setLocation(pathForView("home"));
+        }}
+      />
+    );
+  }
+
+  return (
+    <Shell
+      active={active}
+      onChange={handleViewChange}
+      layer={layer}
+      onLayerChange={setLayer}
+      dark={dark}
+      onToggleTheme={toggleTheme}
+      onOpenLanding={() => {
+        if (user) {
+          setLocation("/apresentacao");
+        } else {
+          onPreviewModeChange?.(false);
+          setLocation("/");
+        }
+      }}
+    >
+      {active === "home" && (
+        <DashboardView
+          onChange={handleViewChange}
+          layer={layer}
+          onLayerChange={setLayer}
+          unlocked={unlocked}
+          readiness={
+            (layerProgress.data?.readiness || {
+              "180": 0,
+              trivia: 0,
+              "360": 0,
+            }) as Record<LearningLayer, number>
+          }
+        />
+      )}
+      {active === "route" && <RouteView onChange={handleViewChange} layer={layer} />}
+      {active === "questions" && <QuestionsView onChange={handleViewChange} />}
+      {active === "mock" && <MockExamsView layer={layer} />}
+      {active === "review" && <ReviewView onChange={handleViewChange} />}
+      {active === "tutor" && <TutorView />}
+      {active === "stats" && <StatsView layer={layer} />}
+      {active === "evolution" && (
+        <EvolutionView
+          layer={layer}
+          onLayerChange={setLayer}
+          unlocked={unlocked}
+        />
+      )}
+      {active === "generator" && <ExamBuilderView onChange={handleViewChange} />}
+      {active === "notebook" && <NotebookView onChange={handleViewChange} />}
+      {active === "materials" && <MaterialsView />}
+      {active === "calendar" && <CalendarView layer={layer} />}
+      {active === "notifications" && <NotificationHistoryView />}
+      {active === "community" && <CommunityView />}
+      {active === "plan" && <AdaptivePlanView layer={layer} />}
+      {active === "share" && <AchievementsView />}
+      {active === "professor" && (
+        <ProfessorDashboardView onChange={handleViewChange} />
+      )}
+      {active === "admin" && <AdminView />}
+    </Shell>
+  );
+}

@@ -1,36 +1,57 @@
+import { useState } from "react";
 import { LmsLoginDialog } from "@/components/LmsLoginDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
+import { Portal } from "./app/Portal";
+import { VIEW_ROUTES } from "./app/nav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
 
 function Router() {
+  const [previewMode, setPreviewMode] = useState(false);
+
   return (
     <Switch>
-      <Route path={"/"}>{() => <Home />}</Route>
-      <Route path={"/apresentacao"}>{() => <Home forceLanding />}</Route>
-      <Route path={"/404"} component={NotFound} />
+      <Route path="/">
+        {() => (
+          <Portal
+            previewMode={previewMode}
+            onPreviewModeChange={setPreviewMode}
+          />
+        )}
+      </Route>
+      <Route path="/apresentacao">
+        {() => (
+          <Portal
+            forceLanding
+            previewMode={previewMode}
+            onPreviewModeChange={setPreviewMode}
+          />
+        )}
+      </Route>
+      {Object.values(VIEW_ROUTES).map(path => (
+        <Route key={path} path={path}>
+          {() => (
+            <Portal
+              previewMode={previewMode}
+              onPreviewModeChange={setPreviewMode}
+            />
+          )}
+        </Route>
+      ))}
+      <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
           <LmsLoginDialog />
