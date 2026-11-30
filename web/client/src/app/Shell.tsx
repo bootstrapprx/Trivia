@@ -17,6 +17,7 @@ import { layerMeta } from "@/app/layers";
 import { visibleNavGroups } from "@/app/nav";
 import { type View, type LearningLayer } from "@/app/types";
 import { Mark } from "@/components/Mark";
+import { QuickLiquidSurface } from "@/components/QuickLiquidSurface";
 import { NotificationCenter } from "@/features/notifications/NotificationCenter";
 
 export function Shell({
@@ -117,7 +118,11 @@ export function Shell({
             </span>
           </button>
 
-          <div className="rail-layer">
+          <QuickLiquidSurface
+            as="section"
+            className="rail-layer quick-liquid-rail-layer"
+            dark
+          >
             <span>CAMADA ATIVA</span>
             <b>{layerMeta[layer].label}</b>
             <small>
@@ -127,7 +132,7 @@ export function Shell({
                   ? "Prática"
                   : "Aprovação"}
             </small>
-          </div>
+          </QuickLiquidSurface>
 
           <div className="rail-user">
             <span>{initial}</span>
@@ -219,7 +224,11 @@ export function Shell({
       )}
 
       <main className="new-main">
-        <header className="new-header">
+        <QuickLiquidSurface
+          as="header"
+          className="new-header quick-liquid-header"
+          dark={dark}
+        >
           <div className="header-left">
             <button
               type="button"
@@ -282,7 +291,7 @@ export function Shell({
               {initial}
             </span>
           </div>
-        </header>
+        </QuickLiquidSurface>
 
         <div className="new-content-area">{children}</div>
       </main>

@@ -34,6 +34,7 @@ export type NavGroup = {
 export const VIEW_ROUTES: Record<View, string> = {
   home: "/hoje",
   route: "/rota",
+  courses: "/cursos",
   questions: "/questoes",
   mock: "/simulados",
   generator: "/montar-simulado",
@@ -56,7 +57,7 @@ const PATH_TO_VIEW = new Map<string, View>(
   (Object.entries(VIEW_ROUTES) as Array<[View, string]>).map(([view, path]) => [
     path,
     view,
-  ]),
+  ])
 );
 
 export function pathForView(view: View): string {
@@ -73,31 +74,102 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "ESTUDO",
     items: [
       { id: "home", path: VIEW_ROUTES.home, label: "Hoje", icon: LayoutGrid },
-      { id: "route", path: VIEW_ROUTES.route, label: "Minha rota", icon: BookOpen },
-      { id: "questions", path: VIEW_ROUTES.questions, label: "Questões", icon: CircleHelp },
+      {
+        id: "route",
+        path: VIEW_ROUTES.route,
+        label: "Minha rota",
+        icon: BookOpen,
+      },
+      {
+        id: "courses",
+        path: VIEW_ROUTES.courses,
+        label: "Cursos",
+        icon: GraduationCap,
+      },
+      {
+        id: "questions",
+        path: VIEW_ROUTES.questions,
+        label: "Questões",
+        icon: CircleHelp,
+      },
       { id: "mock", path: VIEW_ROUTES.mock, label: "Simulados", icon: Timer },
-      { id: "generator", path: VIEW_ROUTES.generator, label: "Montar simulado", icon: Sparkles },
+      {
+        id: "generator",
+        path: VIEW_ROUTES.generator,
+        label: "Montar simulado",
+        icon: Sparkles,
+      },
     ],
   },
   {
     title: "REVISÃO & IA",
     items: [
-      { id: "review", path: VIEW_ROUTES.review, label: "Revisar", icon: Target },
-      { id: "notebook", path: VIEW_ROUTES.notebook, label: "Caderno de erros", icon: BookOpen },
-      { id: "tutor", path: VIEW_ROUTES.tutor, label: "Tutor de estudos", icon: MessageCircle },
+      {
+        id: "review",
+        path: VIEW_ROUTES.review,
+        label: "Revisar",
+        icon: Target,
+      },
+      {
+        id: "notebook",
+        path: VIEW_ROUTES.notebook,
+        label: "Caderno de erros",
+        icon: BookOpen,
+      },
+      {
+        id: "tutor",
+        path: VIEW_ROUTES.tutor,
+        label: "Tutor de estudos",
+        icon: MessageCircle,
+      },
       { id: "plan", path: VIEW_ROUTES.plan, label: "Plano IA", icon: Sparkles },
     ],
   },
   {
     title: "EVOLUÇÃO & ROTINA",
     items: [
-      { id: "stats", path: VIEW_ROUTES.stats, label: "Estatísticas", icon: BarChart3 },
-      { id: "evolution", path: VIEW_ROUTES.evolution, label: "Evolução", icon: TrendingUp },
-      { id: "materials", path: VIEW_ROUTES.materials, label: "Meus resumos", icon: FileText },
-      { id: "calendar", path: VIEW_ROUTES.calendar, label: "Calendário", icon: Clock3 },
-      { id: "community", path: VIEW_ROUTES.community, label: "Comunidade", icon: Users },
-      { id: "share", path: VIEW_ROUTES.share, label: "Conquistas", icon: Trophy },
-      { id: "notifications", path: VIEW_ROUTES.notifications, label: "Notificações", icon: Bell },
+      {
+        id: "stats",
+        path: VIEW_ROUTES.stats,
+        label: "Estatísticas",
+        icon: BarChart3,
+      },
+      {
+        id: "evolution",
+        path: VIEW_ROUTES.evolution,
+        label: "Evolução",
+        icon: TrendingUp,
+      },
+      {
+        id: "materials",
+        path: VIEW_ROUTES.materials,
+        label: "Meus resumos",
+        icon: FileText,
+      },
+      {
+        id: "calendar",
+        path: VIEW_ROUTES.calendar,
+        label: "Calendário",
+        icon: Clock3,
+      },
+      {
+        id: "community",
+        path: VIEW_ROUTES.community,
+        label: "Comunidade",
+        icon: Users,
+      },
+      {
+        id: "share",
+        path: VIEW_ROUTES.share,
+        label: "Conquistas",
+        icon: Trophy,
+      },
+      {
+        id: "notifications",
+        path: VIEW_ROUTES.notifications,
+        label: "Notificações",
+        icon: Bell,
+      },
     ],
   },
   {

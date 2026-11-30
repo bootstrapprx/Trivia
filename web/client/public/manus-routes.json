@@ -1,0 +1,27 @@
+{
+  "routes": [
+    { "path": "/", "title": "Início" },
+    { "path": "/apresentacao", "title": "Apresentação" },
+    { "path": "/hoje", "title": "Hoje" },
+    { "path": "/rota", "title": "Minha rota" },
+    { "path": "/cursos", "title": "Cursos" },
+    { "path": "/cursos/:courseId", "title": "Detalhes do curso" },
+    { "path": "/aulas/:moduleId", "title": "Sala de aula" },
+    { "path": "/questoes", "title": "Questões" },
+    { "path": "/simulados", "title": "Simulados" },
+    { "path": "/montar-simulado", "title": "Montar simulado" },
+    { "path": "/revisar", "title": "Revisar" },
+    { "path": "/caderno", "title": "Caderno de erros" },
+    { "path": "/tutor", "title": "Tutor de estudos" },
+    { "path": "/plano", "title": "Plano IA" },
+    { "path": "/estatisticas", "title": "Estatísticas" },
+    { "path": "/evolucao", "title": "Evolução" },
+    { "path": "/resumos", "title": "Meus resumos" },
+    { "path": "/calendario", "title": "Calendário" },
+    { "path": "/comunidade", "title": "Comunidade" },
+    { "path": "/conquistas", "title": "Conquistas" },
+    { "path": "/notificacoes", "title": "Notificações" },
+    { "path": "/professor", "title": "Painel do Professor" },
+    { "path": "/admin", "title": "Administração" }
+  ]
+}

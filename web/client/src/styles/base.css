@@ -1364,8 +1364,7 @@ body.dark-mode,
 }
 
 .dark-mode .review-list button:hover,
-.dark-mode .module-card:hover,
-.dark-mode .module-card.current {
+.dark-mode .module-card:hover {
   background: #1e3531;
   border-color: #e76f51;
 }

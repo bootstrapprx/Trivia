@@ -1,6 +1,7 @@
 export type View =
   | "home"
   | "route"
+  | "courses"
   | "questions"
   | "mock"
   | "review"

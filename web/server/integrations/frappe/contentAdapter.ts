@@ -16,6 +16,7 @@ export type NormalizedImport = {
       durationMinutes?: number;
       orderIndex?: number;
       url?: string;
+      content?: string;
       source?: string;
       sourceId?: string;
     }>;
@@ -46,6 +47,10 @@ export type NormalizedImport = {
 
 function asText(value: unknown, fallback = "") {
   return typeof value === "string" ? value.trim() : fallback;
+}
+export function normalizeDurationMinutes(value: unknown) {
+  const minutes = Number(value);
+  return Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : 0;
 }
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
@@ -124,9 +129,12 @@ export function normalizeContent(payload: unknown): NormalizedImport {
                 type: asText(
                   m.type || (m.fileUrl || m.url ? "apostila" : "aula")
                 ),
-                durationMinutes: Number(m.durationMinutes || m.minutes || 25),
+                durationMinutes: normalizeDurationMinutes(
+                  m.durationMinutes ?? m.duration_minutes ?? m.minutes
+                ),
                 orderIndex: Number(m.orderIndex || index + 1),
                 url: asText(m.fileUrl || m.url) || undefined,
+                content: asText(m.content || m.body) || undefined,
                 source: asText(m.source) || undefined,
                 sourceId: asText(m.sourceId || m.id) || undefined,
               }

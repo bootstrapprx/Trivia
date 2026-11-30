@@ -134,6 +134,13 @@
       "when": 1795896000000,
       "tag": "0018_kodoo_professor_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1796079521879,
+      "tag": "0019_module_lesson_content",
+      "breakpoints": true
     }
   ]
 }
