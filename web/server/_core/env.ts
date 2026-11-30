@@ -44,9 +44,12 @@ export const ENV = {
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction,
   corsOrigins: resolveCorsOrigins(),
-  // TODO(replace-manus): Forge gateway used by services/{llm,storage,reminders,notify}.ts.
+  // Forge gateway remains in use by storage, reminders, and notifications.
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  openaiApiKey: process.env.OPENAI_API_KEY?.trim() ?? "",
+  openaiBaseUrl:
+    process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1",
   frappeLmsBaseUrl: process.env.FRAPPE_LMS_BASE_URL ?? "https://kodoo.online",
   frappeLmsApiKey: process.env.FRAPPE_LMS_API_KEY ?? "",
   frappeLmsApiSecret: process.env.FRAPPE_LMS_API_SECRET ?? "",

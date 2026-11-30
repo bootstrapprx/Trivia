@@ -10,25 +10,23 @@ O Início apresenta a trilha de estudo Trivia → 180 → 360, a meta diária, p
 
 ## Estado atual da implementação
 
-O app compartilha a identidade e o propósito da plataforma Trivia. Na implementação atual, parte do conteúdo de prática e do estado de estudo ainda é local/demonstrativo no dispositivo:
+Quiz e Simulados carregam questões importadas para as tabelas `questions` e `subjects` do banco Trivia. O servidor móvel verifica as respostas usando a chave armazenada no banco, grava o resultado em `attempts` e adiciona questões erradas ainda não abertas à fila `review_items`. Os resumos de atividades e XP são lidos das tabelas Trivia existentes; o cliente não escolhe pontuação ou recompensa.
 
-- Conteúdos de Quiz/Trivia e Simulados estão em `lib/practice-content.ts`.
-- O estado de estudo é persistido localmente no AsyncStorage deste dispositivo (`trivia.study-state.v1`) por `lib/study-store.tsx`.
-- A conta é conectada com usuário e senha do LMS na tela `app/login.tsx`; o backend do app valida as credenciais no Frappe e guarda a sessão (SecureStore no nativo, cookie na web). O progresso de estudo e as respostas dos quizzes ainda não são sincronizados com a API/banco.
-
-Esses limites são do estado atual do app móvel, não da definição da plataforma Trivia.
+A meta diária e os blocos da Agenda continuam sendo preferências/planejamento locais no AsyncStorage. Eles não são apresentados como tempo estudado, histórico sincronizado nem XP.
 
 ## Backend e conteúdo
 
-A plataforma Trivia utiliza o backend da aplicação para autenticação, progresso e interações. O conteúdo de cursos e questões e as credenciais dos alunos vêm do Frappe LMS publicado em `https://trivia.kodoo.online`. O backend do app (`server/_core/lmsAuth.ts`) valida o login no LMS e emite a sessão do Trivia; a integração de conteúdo fica no servidor web (`../web/server/frappeLms.ts`; ver `../web/docs/frappe-lms-api-notes.md`). Frappe LMS não é o backend de progresso da aplicação.
+A plataforma Trivia utiliza o backend da aplicação para autenticação, progresso e interações. O backend móvel (`server/_core/lmsAuth.ts`) valida o login no Frappe LMS e emite a sessão do Trivia. As questões são importadas pelo servidor web a partir do LMS; o Frappe não é o banco de progresso do aplicativo.
+
+**Configuração obrigatória para aprendizagem:** `DATABASE_URL` no servidor móvel deve apontar para o mesmo banco MySQL/schema Trivia usado pelo servidor web, com as tabelas `users`, `subjects`, `questions`, `attempts`, `review_items` e `gamification_profiles`. Assim, a identidade do aluno e os registros ficam visíveis nos dois clientes. Se o banco não estiver configurado, não contiver tabelas importadas ou não reconhecer a conta, as telas mostram erro/vazio em vez de usar questões de demonstração. Não execute as migrações Drizzle próprias do mobile contra o banco compartilhado; as tabelas de aprendizagem e suas migrações pertencem ao web Trivia.
 
 ## Estrutura
 
 - `app/(tabs)/` — telas e navegação inferior, incluindo a área Praticar.
 - `app/login.tsx` — login com credenciais do LMS.
 - `app/quiz.tsx` e `app/simulados.tsx` — rotas dos fluxos de Quiz/Trivia e Simulados.
-- `lib/practice-content.ts` — conteúdo de prática local/demonstrativo atual.
-- `lib/study-store.tsx` — estado de estudo e persistência local.
+- `server/learning.ts` — leituras do banco Trivia, verificação de respostas e gravação transacional de tentativas.
+- `lib/study-store.tsx` — preferências e marcações de planejamento locais, sem recompensa ou métrica de desempenho.
 - `components/study-screen.tsx` — composição de tela, safe areas e estilos da marca.
 - `assets/images/` — ícones, splash e favicon do app.
 - `app.config.ts` — configuração Expo/Android/iOS do projeto.
@@ -37,7 +35,7 @@ A plataforma Trivia utiliza o backend da aplicação para autenticação, progre
 
 O ambiente de desenvolvimento usa Metro em `8081` e API em `3000`. No fluxo atual, os processos podem ser executados como `metro` (`pnpm dev:metro`) e `api` (`pnpm dev:server`). Para alterações de schema do starter, `pnpm db:push` sincroniza o schema base existente.
 
-O login usa o LMS em `https://trivia.kodoo.online` por padrão; `FRAPPE_LMS_BASE_URL` sobrescreve essa URL no servidor. Em Android/iOS, defina `EXPO_PUBLIC_API_BASE_URL` com a URL da API do Trivia (ex.: `http://192.168.1.10:3000`). No Expo Web, o cliente troca automaticamente o prefixo `8081-` do hostname por `3000-`; se usar `localhost`, configure `EXPO_PACKAGER_PROXY_URL=http://localhost:8081` para liberar CORS.
+O login usa o LMS em `https://trivia.kodoo.online` por padrão; `FRAPPE_LMS_BASE_URL` sobrescreve essa URL no servidor. Em Android/iOS, defina `EXPO_PUBLIC_API_BASE_URL` com a URL da API do Trivia (ex.: `http://192.168.1.10:3000`). No Expo Web, o cliente troca automaticamente o prefixo `8081-` do hostname por `3000-`; se usar `localhost`, configure `EXPO_PACKAGER_PROXY_URL=http://localhost:8081` para liberar CORS. Configure também `DATABASE_URL` no processo do servidor mobile com a conexão do banco Trivia compartilhado; não use `DATABASE_URL` de produção em comandos locais de migração.
 
 Verificações:
 

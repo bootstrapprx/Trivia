@@ -1,11 +1,4 @@
-/**
- * LLM service (OpenAI-compatible chat completions).
- *
- * TODO(replace-manus): currently backed by the Manus "Forge" gateway
- * (BUILT_IN_FORGE_API_URL / BUILT_IN_FORGE_API_KEY). Point this at a
- * provider we own (OpenAI, Gemini, ...) and drop the Forge env vars.
- * Callers only depend on `invokeLLM`, so the swap stays local to this file.
- */
+/** OpenAI-compatible chat completions using explicit OPENAI_* configuration. */
 import { ENV } from "../_core/env";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
@@ -225,20 +218,21 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-// TODO(replace-manus): default kept only so existing deployments without
-// BUILT_IN_FORGE_API_URL keep working.
-const LEGACY_FORGE_URL = "https://forge.manus.im";
+export function resolveOpenAIEndpoint(baseUrl = ENV.openaiBaseUrl): string {
+  const base = baseUrl.trim().replace(/\/+$/, "");
+  return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
+}
 
-const resolveApiUrl = () => {
-  const base = ENV.forgeApiUrl?.trim() || LEGACY_FORGE_URL;
-  return `${base.replace(/\/$/, "")}/v1/chat/completions`;
-};
+export function tokenLimitField(model?: string) {
+  return model?.startsWith("gpt-5") ? "max_completion_tokens" : "max_tokens";
+}
 
-const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("LLM API key is not configured (BUILT_IN_FORGE_API_KEY)");
+export function requireOpenAIKey(apiKey = ENV.openaiApiKey): string {
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is required to use the tutor.");
   }
-};
+  return apiKey;
+}
 
 const normalizeResponseFormat = ({
   responseFormat,
@@ -355,7 +349,7 @@ const fetchWithBackoff = async (
 };
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  assertApiKey();
+  const apiKey = requireOpenAIKey();
 
   const {
     messages,
@@ -395,7 +389,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   const resolvedMaxTokens = max_tokens ?? maxTokens;
   if (typeof resolvedMaxTokens === "number") {
-    payload.max_tokens = resolvedMaxTokens;
+    payload[tokenLimitField(model)] = resolvedMaxTokens;
   }
 
   if (thinking) {
@@ -416,11 +410,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetchWithBackoff(resolveApiUrl(), {
+  const response = await fetchWithBackoff(resolveOpenAIEndpoint(), {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(payload),
   });
