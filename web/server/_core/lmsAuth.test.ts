@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authenticateWithLms } from "./_core/lmsAuth";
+import { authenticateWithLms } from "./lmsAuth";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -17,7 +17,13 @@ describe("LMS password validation", () => {
   it("returns the LMS identity from the login cookies (default student role)", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ message: "ok" }), { status: 200, headers: lmsHeaders() })),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ message: "ok" }), {
+            status: 200,
+            headers: lmsHeaders(),
+          })
+      )
     );
 
     await expect(authenticateWithLms("aluno", "senha123")).resolves.toEqual({
@@ -32,7 +38,10 @@ describe("LMS password validation", () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.endsWith("/api/method/login")) {
-        return new Response(JSON.stringify({ message: "Logged In" }), { status: 200, headers: lmsHeaders() });
+        return new Response(JSON.stringify({ message: "Logged In" }), {
+          status: 200,
+          headers: lmsHeaders(),
+        });
       }
       if (url.includes("/api/method/trivia_sync.api.get_session_identity")) {
         return new Response(
@@ -44,20 +53,24 @@ describe("LMS password validation", () => {
               trivia_role: "professor",
             },
           }),
-          { status: 200, headers: { "content-type": "application/json" } },
+          { status: 200, headers: { "content-type": "application/json" } }
         );
       }
       return new Response("{}", { status: 404 });
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(authenticateWithLms("prof@kodoo.online", "senhaForte")).resolves.toEqual({
+    await expect(
+      authenticateWithLms("prof@kodoo.online", "senhaForte")
+    ).resolves.toEqual({
       openId: "aluno@trivia.test",
       email: "aluno@trivia.test",
       name: "Aluno Teste",
       role: "professor",
     });
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("kodoo.online/api/method/login");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "kodoo.online/api/method/login"
+    );
   });
 
   it("rejects invalid credentials", async () => {
@@ -65,15 +78,18 @@ describe("LMS password validation", () => {
       "fetch",
       vi.fn(
         async () =>
-          new Response(JSON.stringify({ message: "Invalid login credentials" }), {
-            status: 401,
-            headers: { "content-type": "application/json" },
-          }),
-      ),
+          new Response(
+            JSON.stringify({ message: "Invalid login credentials" }),
+            {
+              status: 401,
+              headers: { "content-type": "application/json" },
+            }
+          )
+      )
     );
 
     await expect(authenticateWithLms("aluno", "errada")).rejects.toThrow(
-      "Usuário ou senha inválidos no LMS.",
+      "Usuário ou senha inválidos no LMS."
     );
   });
 
@@ -82,11 +98,11 @@ describe("LMS password validation", () => {
       "fetch",
       vi.fn(async () => {
         throw new Error("connection refused");
-      }),
+      })
     );
 
     await expect(authenticateWithLms("aluno", "senha123")).rejects.toThrow(
-      "Não foi possível contatar o LMS",
+      "Não foi possível contatar o LMS"
     );
   });
 });

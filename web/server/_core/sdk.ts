@@ -4,7 +4,7 @@ import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
-import * as db from "../db";
+import * as db from "./db";
 import { ENV } from "./env";
 
 /**
@@ -48,7 +48,11 @@ class SessionService {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string; role?: "user" | "professor" | "admin" } = {}
+    options: {
+      expiresInMs?: number;
+      name?: string;
+      role?: "user" | "professor" | "admin";
+    } = {}
   ): Promise<string> {
     return this.signSession(
       {
@@ -83,7 +87,12 @@ class SessionService {
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string; role?: "user" | "professor" | "admin" } | null> {
+  ): Promise<{
+    openId: string;
+    appId: string;
+    name: string;
+    role?: "user" | "professor" | "admin";
+  } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -106,7 +115,9 @@ class SessionService {
       }
 
       const normalizedRole =
-        role === "admin" || role === "professor" || role === "user" ? role : undefined;
+        role === "admin" || role === "professor" || role === "user"
+          ? role
+          : undefined;
 
       return {
         openId,
@@ -156,7 +167,10 @@ class SessionService {
         name: session.name || null,
         email: session.openId.includes("@") ? session.openId : null,
         loginMethod: "frappe-lms",
-        role: ENV.ownerOpenId === session.openId ? "admin" : (session.role ?? "user"),
+        role:
+          ENV.ownerOpenId === session.openId
+            ? "admin"
+            : (session.role ?? "user"),
         createdAt: signedInAt,
         updatedAt: signedInAt,
         lastSignedIn: signedInAt,

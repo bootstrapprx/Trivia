@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { appRouter } from "./routers";
-import { resolveTriviaRoleFromFrappeRoles } from "./_core/lmsAuth";
-import type { TrpcContext } from "./_core/context";
+import { appRouter } from "../../routers";
+import { resolveTriviaRoleFromFrappeRoles } from "../../_core/lmsAuth";
+import type { TrpcContext } from "../../_core/context";
 
 function makeCtx(role: "user" | "professor" | "admin" | null): TrpcContext {
   const now = new Date();
@@ -27,9 +27,15 @@ function makeCtx(role: "user" | "professor" | "admin" | null): TrpcContext {
 describe("Professor access & role mapping", () => {
   it("maps Frappe roles to Trivia roles accurately", () => {
     expect(resolveTriviaRoleFromFrappeRoles(["LMS Student"])).toBe("user");
-    expect(resolveTriviaRoleFromFrappeRoles(["LMS Student", "Course Creator"])).toBe("professor");
-    expect(resolveTriviaRoleFromFrappeRoles(["Trivia Reviewer"])).toBe("professor");
-    expect(resolveTriviaRoleFromFrappeRoles(["Course Creator", "System Manager"])).toBe("admin");
+    expect(
+      resolveTriviaRoleFromFrappeRoles(["LMS Student", "Course Creator"])
+    ).toBe("professor");
+    expect(resolveTriviaRoleFromFrappeRoles(["Trivia Reviewer"])).toBe(
+      "professor"
+    );
+    expect(
+      resolveTriviaRoleFromFrappeRoles(["Course Creator", "System Manager"])
+    ).toBe("admin");
   });
 
   it("blocks students (user role) from accessing professor dashboard endpoints", async () => {

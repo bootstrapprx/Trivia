@@ -6,20 +6,33 @@ function resolveCookieSecret(): string {
   const configured = process.env.JWT_SECRET?.trim();
   if (configured) return configured;
   if (isProduction) {
-    throw new Error("JWT_SECRET é obrigatória em produção (NODE_ENV=production).");
+    throw new Error(
+      "JWT_SECRET é obrigatória em produção (NODE_ENV=production)."
+    );
   }
-  console.warn("[Security] JWT_SECRET ausente em ambiente não-produtivo; gerando segredo efêmero isolado por instância.");
+  console.warn(
+    "[Security] JWT_SECRET ausente em ambiente não-produtivo; gerando segredo efêmero isolado por instância."
+  );
   return crypto.randomBytes(32).toString("hex");
 }
 
 function resolveCorsOrigins(): string[] {
   const raw = process.env.CORS_ORIGINS?.trim();
   if (raw) {
-    return raw.split(",").map(item => item.trim()).filter(Boolean);
+    return raw
+      .split(",")
+      .map(item => item.trim())
+      .filter(Boolean);
   }
   return isProduction
     ? ["https://trivia.kodoo.online"]
-    : ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8081", "http://127.0.0.1:8081", "http://127.0.0.1:3789"];
+    : [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8081",
+        "http://127.0.0.1:8081",
+        "http://127.0.0.1:3789",
+      ];
 }
 
 export const ENV = {

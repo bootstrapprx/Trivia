@@ -1,4 +1,8 @@
-export function buildTutorMessages(question: string, studentName = "aluno", context?: { attempts: number; average: number; weakestSubject: string }) {
+export function buildTutorMessages(
+  question: string,
+  studentName = "aluno",
+  context?: { attempts: number; average: number; weakestSubject: string }
+) {
   return [
     {
       role: "system" as const,

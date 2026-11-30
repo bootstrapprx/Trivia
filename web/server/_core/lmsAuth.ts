@@ -1,6 +1,6 @@
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import type { Express, Request, Response } from "express";
-import * as db from "../db";
+import * as db from "./db";
 import { ENV } from "./env";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
@@ -30,9 +30,13 @@ const LOGIN_WINDOW_MS = 60_000;
 const LOGIN_MAX_ATTEMPTS = 15;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
-export function resolveTriviaRoleFromFrappeRoles(roles: unknown): TriviaUserRole {
+export function resolveTriviaRoleFromFrappeRoles(
+  roles: unknown
+): TriviaUserRole {
   if (!Array.isArray(roles)) return "user";
-  const normalized = new Set(roles.filter((r): r is string => typeof r === "string").map(r => r.trim()));
+  const normalized = new Set(
+    roles.filter((r): r is string => typeof r === "string").map(r => r.trim())
+  );
   if (normalized.has("System Manager")) return "admin";
   for (const role of Array.from(PROFESSOR_ROLES)) {
     if (normalized.has(role)) return "professor";
@@ -60,7 +64,9 @@ function readCookies(headers: Headers): Record<string, string> {
   const values: string[] =
     typeof headers.getSetCookie === "function"
       ? headers.getSetCookie()
-      : (headers.get("set-cookie") ?? "").split(/,(?=\s*[^;,=]+=)/).filter(Boolean);
+      : (headers.get("set-cookie") ?? "")
+          .split(/,(?=\s*[^;,=]+=)/)
+          .filter(Boolean);
 
   const jar: Record<string, string> = {};
   for (const value of values) {
@@ -80,13 +86,20 @@ function readCookies(headers: Headers): Record<string, string> {
 
 async function fetchSessionRoleAndIdentity(
   sid: string,
-  knownEmail: string | null,
-): Promise<{ email: string | null; fullName: string | null; role: TriviaUserRole }> {
+  knownEmail: string | null
+): Promise<{
+  email: string | null;
+  fullName: string | null;
+  role: TriviaUserRole;
+}> {
   try {
-    const identityRes = await fetch(`${baseUrl()}/api/method/trivia_sync.api.get_session_identity`, {
-      headers: { Accept: "application/json", Cookie: `sid=${sid}` },
-      signal: AbortSignal.timeout(8000),
-    });
+    const identityRes = await fetch(
+      `${baseUrl()}/api/method/trivia_sync.api.get_session_identity`,
+      {
+        headers: { Accept: "application/json", Cookie: `sid=${sid}` },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
     if (identityRes.ok) {
       const payload = (await identityRes.json()) as {
         message?: {
@@ -99,11 +112,16 @@ async function fetchSessionRoleAndIdentity(
       const msg = payload?.message;
       if (msg && typeof msg === "object") {
         const directRole =
-          msg.trivia_role === "admin" || msg.trivia_role === "professor" || msg.trivia_role === "user"
+          msg.trivia_role === "admin" ||
+          msg.trivia_role === "professor" ||
+          msg.trivia_role === "user"
             ? msg.trivia_role
             : resolveTriviaRoleFromFrappeRoles(msg.roles);
         return {
-          email: typeof msg.email === "string" && msg.email !== "Guest" ? msg.email : knownEmail,
+          email:
+            typeof msg.email === "string" && msg.email !== "Guest"
+              ? msg.email
+              : knownEmail,
           fullName: typeof msg.full_name === "string" ? msg.full_name : null,
           role: directRole,
         };
@@ -123,7 +141,7 @@ async function fetchSessionRoleAndIdentity(
             Authorization: `token ${ENV.frappeLmsApiKey}:${ENV.frappeLmsApiSecret}`,
           },
           signal: AbortSignal.timeout(8000),
-        },
+        }
       );
       if (userRes.ok) {
         const payload = (await userRes.json()) as {
@@ -150,7 +168,10 @@ async function fetchSessionRoleAndIdentity(
  * Valida usuário/senha diretamente no Frappe LMS (kodoo.online). As credenciais
  * trafegam apenas entre o backend do Trivia e o Frappe; nunca chegam ao cliente.
  */
-export async function authenticateWithLms(username: string, password: string): Promise<LmsIdentity> {
+export async function authenticateWithLms(
+  username: string,
+  password: string
+): Promise<LmsIdentity> {
   const usr = username.trim();
   if (!usr || !password) throw new Error("Usuário e senha são obrigatórios.");
 
@@ -158,22 +179,32 @@ export async function authenticateWithLms(username: string, password: string): P
   try {
     loginResponse = await fetch(`${baseUrl()}/api/method/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
       body: JSON.stringify({ usr, pwd: password }),
       signal: AbortSignal.timeout(15000),
     });
   } catch {
-    throw new Error("Não foi possível contatar o LMS. Tente novamente em instantes.");
+    throw new Error(
+      "Não foi possível contatar o LMS. Tente novamente em instantes."
+    );
   }
 
   if (!loginResponse.ok) throw new Error("Usuário ou senha inválidos no LMS.");
 
   const cookies = readCookies(loginResponse.headers);
   const sid = cookies.sid;
-  if (!sid || sid === "Guest") throw new Error("A sessão do LMS não foi iniciada.");
+  if (!sid || sid === "Guest")
+    throw new Error("A sessão do LMS não foi iniciada.");
 
-  let email = cookies.user_id && cookies.user_id !== "Guest" ? cookies.user_id : null;
-  let name = cookies.full_name && cookies.full_name !== "Guest" ? cookies.full_name : null;
+  let email =
+    cookies.user_id && cookies.user_id !== "Guest" ? cookies.user_id : null;
+  let name =
+    cookies.full_name && cookies.full_name !== "Guest"
+      ? cookies.full_name
+      : null;
 
   const enriched = await fetchSessionRoleAndIdentity(sid, email);
   if (!email && enriched.email) email = enriched.email;
@@ -181,13 +212,20 @@ export async function authenticateWithLms(username: string, password: string): P
 
   if (!email) {
     try {
-      const meResponse = await fetch(`${baseUrl()}/api/method/frappe.auth.get_logged_user`, {
-        headers: { Cookie: `sid=${sid}` },
-        signal: AbortSignal.timeout(10000),
-      });
+      const meResponse = await fetch(
+        `${baseUrl()}/api/method/frappe.auth.get_logged_user`,
+        {
+          headers: { Cookie: `sid=${sid}` },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
       if (meResponse.ok) {
         const payload = (await meResponse.json()) as { message?: unknown };
-        if (typeof payload.message === "string" && payload.message && payload.message !== "Guest") {
+        if (
+          typeof payload.message === "string" &&
+          payload.message &&
+          payload.message !== "Guest"
+        ) {
           email = payload.message;
         }
       }
@@ -197,7 +235,8 @@ export async function authenticateWithLms(username: string, password: string): P
   }
 
   if (!email) throw new Error("Não foi possível identificar o usuário no LMS.");
-  const effectiveRole: TriviaUserRole = ENV.ownerOpenId && ENV.ownerOpenId === email ? "admin" : enriched.role;
+  const effectiveRole: TriviaUserRole =
+    ENV.ownerOpenId && ENV.ownerOpenId === email ? "admin" : enriched.role;
   return { openId: email, email, name, role: effectiveRole };
 }
 
@@ -225,7 +264,12 @@ export function registerLmsAuthRoutes(app: Express) {
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     const clientIp = req.ip || req.socket.remoteAddress || "unknown";
     if (!checkLoginRateLimit(clientIp)) {
-      return res.status(429).json({ error: "Muitas tentativas de login. Aguarde um minuto e tente novamente." });
+      return res
+        .status(429)
+        .json({
+          error:
+            "Muitas tentativas de login. Aguarde um minuto e tente novamente.",
+        });
     }
 
     const { username, password } = (req.body ?? {}) as Record<string, unknown>;
@@ -238,7 +282,9 @@ export function registerLmsAuthRoutes(app: Express) {
       username.length > 320 ||
       password.length > 320
     ) {
-      return res.status(400).json({ error: "Usuário e senha do LMS são obrigatórios." });
+      return res
+        .status(400)
+        .json({ error: "Usuário e senha do LMS são obrigatórios." });
     }
 
     try {
@@ -255,7 +301,9 @@ export function registerLmsAuthRoutes(app: Express) {
 
       const persisted = await db.getUserByOpenId(identity.openId);
       const effectiveRole: TriviaUserRole =
-        persisted?.role === "admin" && identity.role !== "admin" ? "admin" : identity.role;
+        persisted?.role === "admin" && identity.role !== "admin"
+          ? "admin"
+          : identity.role;
 
       const sessionToken = await sdk.createSessionToken(identity.openId, {
         name: identity.name || identity.email || "Trivia",
@@ -282,7 +330,8 @@ export function registerLmsAuthRoutes(app: Express) {
     } catch (error) {
       console.warn("[LMS Auth] Falha no login");
       return res.status(401).json({
-        error: error instanceof Error ? error.message : "Falha ao entrar com o LMS.",
+        error:
+          error instanceof Error ? error.message : "Falha ao entrar com o LMS.",
       });
     }
   });

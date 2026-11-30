@@ -6,16 +6,28 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import * as db from "../db";
+import { ensureDbMigrated } from "./db";
 import { ENV } from "./env";
 import { registerLmsAuthRoutes } from "./lmsAuth";
 import { registerStorageRoutes } from "../services/storage";
-import { authenticateReminderCallback, REMINDER_CALLBACK_PATH } from "../services/reminders";
+import {
+  authenticateReminderCallback,
+  REMINDER_CALLBACK_PATH,
+} from "../services/reminders";
 import { sdk } from "./sdk";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { normalizeContent, parseContentPayload, importFormatFromContentType } from "../contentAdapter";
+import {
+  normalizeContent,
+  parseContentPayload,
+  importFormatFromContentType,
+} from "../integrations/frappe/contentAdapter";
+import { importEducationalContent } from "../modules/content/queries";
+import {
+  getReminderByTaskUid,
+  touchReminder,
+} from "../modules/reminders/queries";
 
 const API_RATE_WINDOW_MS = 60_000;
 const API_RATE_MAX = 240;
@@ -41,7 +53,10 @@ function timingSafeTokenMatch(expected: string, received: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-function isOriginAllowed(origin: string | undefined, hostHeader: string | undefined): boolean {
+function isOriginAllowed(
+  origin: string | undefined,
+  hostHeader: string | undefined
+): boolean {
   if (!origin) return true;
   if (ENV.corsOrigins.includes(origin)) return true;
   if (hostHeader) {
@@ -65,7 +80,10 @@ function isPortAvailable(port: number, host: string): Promise<boolean> {
   });
 }
 
-async function findAvailablePort(startPort: number = 3000, host: string = "127.0.0.1"): Promise<number> {
+async function findAvailablePort(
+  startPort: number = 3000,
+  host: string = "127.0.0.1"
+): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
     if (await isPortAvailable(port, host)) return port;
   }
@@ -82,11 +100,14 @@ async function startServer() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()"
+    );
     if (ENV.isProduction) {
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://trivia.kodoo.online; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://trivia.kodoo.online; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
       );
     }
 
@@ -96,7 +117,10 @@ async function startServer() {
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Credentials", "true");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Trivia-Sync-Token");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Trivia-Sync-Token"
+      );
     }
     if (req.method === "OPTIONS") {
       return res.status(204).end();
@@ -136,7 +160,11 @@ async function startServer() {
     });
   });
 
-  const resolveAppImageArtifact = (): { fullPath: string; fileName: string; sizeMb: number } | null => {
+  const resolveAppImageArtifact = (): {
+    fullPath: string;
+    fileName: string;
+    sizeMb: number;
+  } | null => {
     const candidateDirs = [
       path.resolve("/app/releases"),
       path.resolve(process.cwd(), "dist", "appimage"),
@@ -170,7 +198,12 @@ async function startServer() {
   app.get("/api/downloads/desktop-info", (_req, res) => {
     const artifact = resolveAppImageArtifact();
     if (!artifact) {
-      return res.json({ available: false, fileName: "Trivia-Desktop.AppImage", sizeMb: 0, downloadUrl: "/api/downloads/appimage" });
+      return res.json({
+        available: false,
+        fileName: "Trivia-Desktop.AppImage",
+        sizeMb: 0,
+        downloadUrl: "/api/downloads/appimage",
+      });
     }
     return res.json({
       available: true,
@@ -192,7 +225,13 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageRoutes(app);
   registerLmsAuthRoutes(app);
-  app.use("/api/content/import", express.text({ type: ["text/yaml", "application/yaml", "text/x-yaml", "text/plain"], limit: "7mb" }));
+  app.use(
+    "/api/content/import",
+    express.text({
+      type: ["text/yaml", "application/yaml", "text/x-yaml", "text/plain"],
+      limit: "7mb",
+    })
+  );
   app.use(
     "/api/trpc",
     createExpressMiddleware({
@@ -203,24 +242,50 @@ async function startServer() {
   app.post("/api/content/import", async (req, res) => {
     try {
       const user = await sdk.authenticateRequest(req);
-      if (user.role !== "admin") return res.status(403).json({ error: "admin-only" });
-      const format = req.body?.format === "yaml" || req.body?.format === "json" ? req.body.format : importFormatFromContentType(req.headers["content-type"]);
-      const payload = typeof req.body === "string" ? req.body : typeof req.body?.payload === "string" ? req.body.payload : req.body?.payload || req.body;
-      const result = await db.importEducationalContent(normalizeContent(parseContentPayload(payload, format)));
+      if (user.role !== "admin")
+        return res.status(403).json({ error: "admin-only" });
+      const format =
+        req.body?.format === "yaml" || req.body?.format === "json"
+          ? req.body.format
+          : importFormatFromContentType(req.headers["content-type"]);
+      const payload =
+        typeof req.body === "string"
+          ? req.body
+          : typeof req.body?.payload === "string"
+            ? req.body.payload
+            : req.body?.payload || req.body;
+      const result = await importEducationalContent(
+        normalizeContent(parseContentPayload(payload, format))
+      );
       return res.json({ ok: true, format, result });
     } catch (error) {
-      return res.status(400).json({ error: error instanceof Error ? error.message : "Falha ao importar conteúdo." });
+      return res
+        .status(400)
+        .json({
+          error:
+            error instanceof Error
+              ? error.message
+              : "Falha ao importar conteúdo.",
+        });
     }
   });
   app.post("/api/integrations/frappe-lms/sync", async (req, res) => {
     try {
       const expected = ENV.triviaLmsSyncToken;
       const received = req.header("x-trivia-sync-token") ?? "";
-      if (!timingSafeTokenMatch(expected, received)) return res.status(401).json({ error: "invalid-sync-token" });
-      const result = await db.importEducationalContent(normalizeContent(req.body));
+      if (!timingSafeTokenMatch(expected, received))
+        return res.status(401).json({ error: "invalid-sync-token" });
+      const result = await importEducationalContent(normalizeContent(req.body));
       return res.json({ ok: true, source: "frappe-lms", result });
     } catch (error) {
-      return res.status(400).json({ error: error instanceof Error ? error.message : "Falha ao sincronizar conteúdo do Frappe LMS." });
+      return res
+        .status(400)
+        .json({
+          error:
+            error instanceof Error
+              ? error.message
+              : "Falha ao sincronizar conteúdo do Frappe LMS.",
+        });
     }
   });
 
@@ -228,12 +293,20 @@ async function startServer() {
     try {
       const callback = await authenticateReminderCallback(req);
       if (!callback) return res.status(403).json({ error: "cron-only" });
-      const reminder = await db.getReminderByTaskUid(callback.taskUid);
+      const reminder = await getReminderByTaskUid(callback.taskUid);
       if (!reminder) return res.json({ ok: true, skipped: "orphan" });
-      await db.touchReminder(reminder.id);
-      return res.json({ ok: true, reminderId: reminder.id, title: reminder.title, channel: "in-app" });
+      await touchReminder(reminder.id);
+      return res.json({
+        ok: true,
+        reminderId: reminder.id,
+        title: reminder.title,
+        channel: "in-app",
+      });
     } catch (error) {
-      console.error("[StudyReminder] Falha na execução agendada:", error instanceof Error ? error.message : "unknown");
+      console.error(
+        "[StudyReminder] Falha na execução agendada:",
+        error instanceof Error ? error.message : "unknown"
+      );
       return res.status(500).json({
         error: "Erro interno ao processar lembrete agendado.",
         timestamp: new Date().toISOString(),
@@ -242,7 +315,7 @@ async function startServer() {
   });
 
   if (process.env.DATABASE_URL && process.env.NODE_ENV !== "test") {
-    await db.ensureDbMigrated();
+    await ensureDbMigrated();
   }
 
   if (process.env.NODE_ENV === "development") {
@@ -254,8 +327,11 @@ async function startServer() {
   const preferredPort = parseInt(process.env.PORT || "3000", 10);
   const listenHost = process.env.HOST?.trim() || "127.0.0.1";
   const port = await findAvailablePort(preferredPort, listenHost);
-  if (port !== preferredPort) console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
-  server.listen(port, listenHost, () => console.log(`Server running on http://${listenHost}:${port}/`));
+  if (port !== preferredPort)
+    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+  server.listen(port, listenHost, () =>
+    console.log(`Server running on http://${listenHost}:${port}/`)
+  );
 }
 
 startServer().catch(console.error);

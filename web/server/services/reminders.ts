@@ -36,16 +36,20 @@ function heartbeatEndpoint(rpc: string): string {
   if (!ENV.forgeApiUrl) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
-      message: "Heartbeat service URL is not configured (BUILT_IN_FORGE_API_URL).",
+      message:
+        "Heartbeat service URL is not configured (BUILT_IN_FORGE_API_URL).",
     });
   }
   if (!ENV.forgeApiKey) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
-      message: "Heartbeat service API key is not configured (BUILT_IN_FORGE_API_KEY).",
+      message:
+        "Heartbeat service API key is not configured (BUILT_IN_FORGE_API_KEY).",
     });
   }
-  const base = ENV.forgeApiUrl.endsWith("/") ? ENV.forgeApiUrl : `${ENV.forgeApiUrl}/`;
+  const base = ENV.forgeApiUrl.endsWith("/")
+    ? ENV.forgeApiUrl
+    : `${ENV.forgeApiUrl}/`;
   return new URL(`${HEARTBEAT_SERVICE}/${rpc}`, base).toString();
 }
 
@@ -109,7 +113,10 @@ export async function scheduleReminder(
     const detail = await response.text().catch(() => "");
     throw mapHttpError(response.status, detail, rpc);
   }
-  return (await response.json()) as { taskUid: string; nextExecutionAt?: string | null };
+  return (await response.json()) as {
+    taskUid: string;
+    nextExecutionAt?: string | null;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -125,7 +132,8 @@ function readSessionToken(req: Request): string | undefined {
   const fromCookie = cookies[COOKIE_NAME];
   if (fromCookie) return fromCookie;
   const auth = req.headers.authorization;
-  if (typeof auth === "string" && auth.startsWith("Bearer ")) return auth.slice(7);
+  if (typeof auth === "string" && auth.startsWith("Bearer "))
+    return auth.slice(7);
   return undefined;
 }
 

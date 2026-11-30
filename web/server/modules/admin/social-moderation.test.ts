@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extractMentionTokens, isDestructiveModerationDecision } from "./db";
+import { extractMentionTokens } from "../achievements/queries";
+import { isDestructiveModerationDecision } from "./queries";
 
 describe("social moderation", () => {
   it("keeps dismissed reports non-destructive", () => {
@@ -11,7 +12,9 @@ describe("social moderation", () => {
   });
 
   it("extracts normalized mention tokens from comments", () => {
-    expect(extractMentionTokens("Boa @Mariana e @joao.silva!"))
-      .toEqual(["mariana", "joao.silva"]);
+    expect(extractMentionTokens("Boa @Mariana e @joao.silva!")).toEqual([
+      "mariana",
+      "joao.silva",
+    ]);
   });
 });
