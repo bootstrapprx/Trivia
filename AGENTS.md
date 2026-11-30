@@ -4,16 +4,16 @@
 
 - O produto é **Trivia** (nome exato), uma plataforma do aluno para preparação em concursos. `web/` e `mobile/` são apenas versões do mesmo app: web, Android e iOS. Não trate o mobile como produto independente nem reintroduza nomes antigos (`trivia360`, `Aprova360`, `tri-via`).
 - Backend da aplicação e origem do conteúdo são coisas distintas: auth, progresso e interações ficam no backend tRPC/Express; questões, trilhas e cursos vêm do **Frappe LMS**, integrado em `web/server/frappeLms.ts` e documentado em `web/docs/frappe-lms-api-notes.md`. Não chame o Frappe de "backend do Trivia" nem faça o browser falar com ele diretamente.
-- Login: as credenciais vêm do LMS publicado em `https://trivia.kodoo.online`. `POST /api/auth/login` existe no backend web (`web/server/_core/lmsAuth.ts`) e no backend mobile (`mobile/server/_core/lmsAuth.ts`): o servidor do Trivia valida usuário/senha no Frappe e emite a sessão do Trivia (cookie no web; cookie e Bearer token no mobile). Manus OAuth saiu do fluxo; `MANUS_*` permanece apenas como infraestrutura legada de runtime/build.
+- Login: as credenciais vêm do LMS publicado em `https://trivia.kodoo.online`. `POST /api/auth/login` existe no backend web (`web/server/_core/lmsAuth.ts`) e no backend mobile (`mobile/server/_core/lmsAuth.ts`): o servidor do Trivia valida usuário/senha no Frappe e emite a sessão do Trivia (cookie `app_session_id` no web; cookie e Bearer token no mobile). Manus OAuth e o runtime de preview foram removidos.
 - A marca oficial está em `Glossy Trivia Concursos Badge.png` na raiz. Derivados usados: `web/client/public/trivia-logo.png` (favicon e marca lateral) e `mobile/assets/images/` (ícone, splash, favicon, adaptive icons e logo do cabeçalho).
-- Identificadores de infraestrutura legados (`MANUS_*`, cookies, runtime e paths `__manus__`) foram mantidos de propósito porque ainda sustentam runtime/build e compatibilidade de sessão. Não os renomeie como parte de branding sem substituir a infraestrutura.
+- Serviços legados ainda ativos (LLM, storage, lembretes/heartbeat e notify) ficam isolados em `web/server/services/` e `mobile/server/services/` com comentários `TODO(replace-manus)` para substituição futura (ainda leem `BUILT_IN_FORGE_*`; no web, `reminders.ts` também lê `OAUTH_SERVER_URL`).
 
 ## Estrutura
 
 - Não há workspace raiz: `web/` (`name: trivia-web`) e `mobile/` (`name: trivia-mobile`) são projetos pnpm independentes, com lockfiles próprios e versões pinadas diferentes (`web`: 10.4.1, `mobile`: 9.12.0). O `Taskfile.yml` na raiz apenas orquestra comandos; use `task <nome>` de qualquer lugar do repositório.
 - `mobile/.npmrc` usa `node-linker=hoisted`; mantenha isso para resolução React Native.
 - Identidade mobile: `app.config.ts` e `constants/oauth.ts` usam bundle id `app.trivia.mobile` e scheme `trivia`; mantenha os dois arquivos sincronizados. `constants/oauth.ts` hoje guarda só a URL da API, as chaves de sessão e o scheme — não há mais fluxo OAuth. O app ainda usa conteúdo de prática local em `lib/practice-content.ts` e estado em `lib/study-store.tsx` (`trivia.study-state.v1`).
-- Web: a UI é basicamente um switcher de views em `client/src/pages/Home.tsx`; `App.tsx` só roteia `/` e `/404`. API em `server/routers.ts`, helpers de DB em `server/db.ts`, schema em `drizzle/schema.ts`. Preferências locais usam as chaves `trivia-*` no localStorage.
+- Web: veja o mapa completo em `web/docs/ARCHITECTURE.md`. O frontend fica organizado em `client/src/app/` (`Portal.tsx`, `Shell.tsx`, `nav.ts` como fonte única das rotas `/hoje`, `/questoes`, `/simulados`, etc.) e `client/src/features/<área>/` (view + subcomponentes + CSS da área). O backend fica em `server/modules/<domínio>/{router,queries}.ts`, `server/integrations/frappe/`, `server/services/` e `server/routers.ts` (composição). Preferências locais usam as chaves `trivia-*` no localStorage.
 
 ## Comandos
 
@@ -33,5 +33,5 @@
 - `web/patches/wouter@3.7.1.patch` é aplicado por pnpm `patchedDependencies` para expor `window.__WOUTER_ROUTES__`; não remova em upgrades.
 - Camadas de aprendizagem: `trivia` (base) → `180` (prática) → `360` (aprovação), desbloqueio aos 70% de prontidão; camada atual em localStorage `trivia-layer`. Queries autenticadas normalmente usam `enabled: Boolean(user)`.
 - Importação de conteúdo é restrita a admin com capacidades por usuário (`import` / `moderate`) via `POST /api/content/import`, tRPC `content.import` ou `frappeLms.syncTrivia`.
-- `app.config.ts` importa `scripts/load-env.js`: variáveis reais do ambiente vencem `.env`, e nomes `MANUS_*` / `VITE_*` são mapeados para `EXPO_PUBLIC_*`. Só valores públicos entram em `extra` do Expo.
+- `app.config.ts` importa `scripts/load-env.js`: variáveis reais do ambiente vencem `.env`, e `VITE_*` / `OWNER_*` são mapeados para `EXPO_PUBLIC_*`. Só valores públicos entram em `extra` do Expo.
 - No cliente tRPC v11 do mobile, `transformer: superjson` fica dentro de `httpBatchLink` (`lib/trpc.ts`); a URL da API vem de `EXPO_PUBLIC_API_BASE_URL` ou, na web, troca o prefixo `8081-` do hostname por `3000-`.
