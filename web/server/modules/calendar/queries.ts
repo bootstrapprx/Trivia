@@ -2,12 +2,12 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import {
   achievements,
   attempts,
+  gamificationProfiles,
   modules,
   studyGoals,
   tracks,
 } from "../../../drizzle/schema";
 import { getDb, type LearningLayer } from "../../_core/db";
-import { awardXp } from "../gamification/queries";
 
 export function calculateProgressPercent(
   plannedMinutes: number,
@@ -19,6 +19,13 @@ export function calculateProgressPercent(
 
 export function calculateGoalXp(minutes: number) {
   return Math.max(10, Math.round(minutes / 5));
+}
+
+export function shouldAwardGoalXp(
+  completing: boolean,
+  rewardAlreadyEarned: boolean
+) {
+  return completing && !rewardAlreadyEarned;
 }
 
 export async function listGoals(userId: number, layer?: LearningLayer) {
@@ -182,42 +189,64 @@ export async function updateGoal(
 export async function toggleGoal(userId: number, goalId: number) {
   const db = await getDb();
   if (!db) return undefined;
-  const current = await db
-    .select()
-    .from(studyGoals)
-    .where(and(eq(studyGoals.id, goalId), eq(studyGoals.userId, userId)))
-    .limit(1);
-  if (!current[0]) return undefined;
-  const completing = !current[0].completed;
-  await db
-    .update(studyGoals)
-    .set({ completed: completing ? 1 : 0 })
-    .where(eq(studyGoals.id, goalId));
-  if (completing) {
-    const key = `goal-complete-${goalId}`;
-    const earned = await db
-      .select({ id: achievements.id })
-      .from(achievements)
-      .where(and(eq(achievements.userId, userId), eq(achievements.key, key)))
+  return db.transaction(async tx => {
+    const current = await tx
+      .select()
+      .from(studyGoals)
+      .where(and(eq(studyGoals.id, goalId), eq(studyGoals.userId, userId)))
+      .limit(1)
+      .for("update");
+    if (!current[0]) return undefined;
+
+    const completing = !current[0].completed;
+    await tx
+      .update(studyGoals)
+      .set({ completed: completing ? 1 : 0 })
+      .where(and(eq(studyGoals.id, goalId), eq(studyGoals.userId, userId)));
+
+    if (completing) {
+      const key = `goal-complete-${goalId}`;
+      const earned = await tx
+        .select({ id: achievements.id })
+        .from(achievements)
+        .where(and(eq(achievements.userId, userId), eq(achievements.key, key)))
+        .limit(1);
+
+      if (shouldAwardGoalXp(completing, Boolean(earned[0]))) {
+        await tx
+          .insert(gamificationProfiles)
+          .values({ userId, xp: 0, level: 1, streakDays: 0 })
+          .onDuplicateKeyUpdate({ set: { userId } });
+        const profile = await tx
+          .select()
+          .from(gamificationProfiles)
+          .where(eq(gamificationProfiles.userId, userId))
+          .limit(1)
+          .for("update");
+        if (!profile[0])
+          throw new Error("Could not lock the student's XP profile.");
+
+        const xp = profile[0].xp + calculateGoalXp(current[0].minutes);
+        await tx
+          .update(gamificationProfiles)
+          .set({ xp, level: Math.max(1, Math.floor(xp / 500) + 1) })
+          .where(eq(gamificationProfiles.userId, userId));
+        await tx.insert(achievements).values({
+          userId,
+          key,
+          title: "Meta cumprida",
+          description: `Concluiu: ${current[0].title}`,
+        });
+      }
+    }
+
+    const rows = await tx
+      .select()
+      .from(studyGoals)
+      .where(and(eq(studyGoals.id, goalId), eq(studyGoals.userId, userId)))
       .limit(1);
-    await awardXp(
-      userId,
-      calculateGoalXp(current[0].minutes),
-      earned[0]
-        ? undefined
-        : {
-            key,
-            title: "Meta cumprida",
-            description: `Concluiu: ${current[0].title}`,
-          }
-    );
-  }
-  const rows = await db
-    .select()
-    .from(studyGoals)
-    .where(eq(studyGoals.id, goalId))
-    .limit(1);
-  return rows[0];
+    return rows[0];
+  });
 }
 
 export async function getWeeklyProgress(

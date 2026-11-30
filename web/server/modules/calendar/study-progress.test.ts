@@ -3,7 +3,11 @@ import { aggregateSubjectBreakdown } from "../attempts/queries";
 import { calculateContributionScore } from "../community/queries";
 import { calculateLayerReadiness, getLayerProximity } from "../layers/queries";
 import { buildTutorMessages } from "../tutor/prompt";
-import { calculateGoalXp, calculateProgressPercent } from "./queries";
+import {
+  calculateGoalXp,
+  calculateProgressPercent,
+  shouldAwardGoalXp,
+} from "./queries";
 
 describe("study progress calculations", () => {
   it("calculates weekly completion as a capped percentage", () => {
@@ -79,6 +83,13 @@ describe("study progress calculations", () => {
     expect(calculateGoalXp(5)).toBe(10);
     expect(calculateGoalXp(25)).toBe(10);
     expect(calculateGoalXp(60)).toBe(12);
+  });
+
+  it("awards goal XP only on the first completion transition", () => {
+    expect(shouldAwardGoalXp(true, false)).toBe(true);
+    expect(shouldAwardGoalXp(false, false)).toBe(false);
+    expect(shouldAwardGoalXp(true, true)).toBe(false);
+    expect(shouldAwardGoalXp(false, true)).toBe(false);
   });
 
   it("injects the student's persisted context into tutor messages", () => {
