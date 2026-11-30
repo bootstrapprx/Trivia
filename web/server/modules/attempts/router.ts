@@ -10,23 +10,67 @@ export const attemptsRouter = router({
     .query(({ ctx, input }) => listAttempts(ctx.user.id, input?.layer)),
   record: protectedProcedure
     .input(
-      z.object({
-        title: z.string().min(3),
-        correct: z.number().int().nonnegative(),
-        total: z.number().int().positive(),
-        minutes: z.number().int().nonnegative(),
-        subjectBreakdown: z
-          .record(
-            z.string(),
-            z.object({
-              correct: z.number().int().nonnegative(),
-              total: z.number().int().positive(),
-            })
-          )
-          .optional(),
-        incorrectQuestionIds: z.array(z.number().int().positive()).default([]),
-        layer: layerSchema.default("trivia"),
-      })
+      z
+        .object({
+          title: z.string().min(3),
+          correct: z.number().int().nonnegative(),
+          total: z.number().int().positive(),
+          minutes: z.number().int().nonnegative(),
+          subjectBreakdown: z
+            .record(
+              z.string(),
+              z.object({
+                correct: z.number().int().nonnegative(),
+                total: z.number().int().positive(),
+              })
+            )
+            .optional(),
+          incorrectQuestionIds: z
+            .array(z.number().int().positive())
+            .default([]),
+          layer: layerSchema.default("trivia"),
+        })
+        .superRefine((input, context) => {
+          if (input.correct > input.total) {
+            context.addIssue({
+              code: "custom",
+              path: ["correct"],
+              message: "Correct answers cannot exceed the number of questions.",
+            });
+          }
+          if (input.subjectBreakdown) {
+            for (const [subjectName, subject] of Object.entries(
+              input.subjectBreakdown
+            )) {
+              if (subject.correct > subject.total) {
+                context.addIssue({
+                  code: "custom",
+                  path: ["subjectBreakdown", subjectName, "correct"],
+                  message:
+                    "Correct answers cannot exceed the subject question count.",
+                });
+              }
+            }
+            const totals = Object.values(input.subjectBreakdown).reduce(
+              (sum, subject) => ({
+                correct: sum.correct + subject.correct,
+                total: sum.total + subject.total,
+              }),
+              { correct: 0, total: 0 }
+            );
+            if (
+              totals.correct !== input.correct ||
+              totals.total !== input.total
+            ) {
+              context.addIssue({
+                code: "custom",
+                path: ["subjectBreakdown"],
+                message:
+                  "Subject totals must match the overall attempt totals.",
+              });
+            }
+          }
+        })
     )
     .mutation(({ ctx, input }) =>
       recordAttempt(

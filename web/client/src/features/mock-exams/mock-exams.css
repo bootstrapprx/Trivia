@@ -123,6 +123,11 @@
   font-size:11px;
 }
 
+.mock-running>button.selected {
+  border-color:#83ad9e;
+  background:#e5f0eb;
+}
+
 .mock-running>button i {
   width:23px;
   height:23px;

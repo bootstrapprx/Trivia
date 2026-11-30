@@ -57,7 +57,18 @@ export function Portal({
   }, [dark]);
 
   const active: View = viewFromPath(location) ?? "home";
-  const handleViewChange = (view: View) => setLocation(pathForView(view));
+  const [preparedExam, setPreparedExam] = useState<{
+    questionIds: number[];
+    title: string;
+  } | null>(null);
+  const handleViewChange = (view: View) => {
+    if (view !== "mock") setPreparedExam(null);
+    setLocation(pathForView(view));
+  };
+  const startPreparedExam = (questionIds: number[], title: string) => {
+    setPreparedExam({ questionIds, title });
+    setLocation(pathForView("mock"));
+  };
 
   useEffect(() => {
     if (loading || forceLanding) return;
@@ -160,9 +171,19 @@ export function Portal({
           }
         />
       )}
-      {active === "route" && <RouteView onChange={handleViewChange} layer={layer} />}
-      {active === "questions" && <QuestionsView onChange={handleViewChange} />}
-      {active === "mock" && <MockExamsView layer={layer} />}
+      {active === "route" && (
+        <RouteView onChange={handleViewChange} layer={layer} />
+      )}
+      {active === "questions" && (
+        <QuestionsView onChange={handleViewChange} layer={layer} />
+      )}
+      {active === "mock" && (
+        <MockExamsView
+          layer={layer}
+          preparedExam={preparedExam}
+          onExamStarted={() => setPreparedExam(null)}
+        />
+      )}
       {active === "review" && <ReviewView onChange={handleViewChange} />}
       {active === "tutor" && <TutorView />}
       {active === "stats" && <StatsView layer={layer} />}
@@ -173,7 +194,9 @@ export function Portal({
           unlocked={unlocked}
         />
       )}
-      {active === "generator" && <ExamBuilderView onChange={handleViewChange} />}
+      {active === "generator" && (
+        <ExamBuilderView onStartExam={startPreparedExam} />
+      )}
       {active === "notebook" && <NotebookView onChange={handleViewChange} />}
       {active === "materials" && <MaterialsView />}
       {active === "calendar" && <CalendarView layer={layer} />}

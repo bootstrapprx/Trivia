@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -11,26 +11,55 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
-import { type View } from "@/app/types";
+import { type LearningLayer, type View } from "@/app/types";
 import { PageHeader } from "@/components/PageHeader";
 
-export function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
+function parseOptions(value: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) &&
+      parsed.every(item => typeof item === "string")
+      ? parsed
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function QuestionsView({
+  onChange,
+  layer,
+}: {
+  onChange: (v: View) => void;
+  layer: LearningLayer;
+}) {
   const { user } = useAuth();
   const isProfessor = user?.role === "professor" || user?.role === "admin";
   const query = trpc.content.questions.useQuery({});
   const subjectsQuery = trpc.materials.subjects.useQuery();
   const review = trpc.review.add.useMutation();
-  const list = (query.data || []).map(q => ({
-    ...q,
-    board: q.board,
-    subject:
-      subjectsQuery.data?.find(subject => subject.id === q.subjectId)?.name ||
-      "Disciplina",
-    options: JSON.parse(q.options) as string[],
-    answer: q.answerIndex,
-  }));
+  const recordAnswer = trpc.attempts.record.useMutation();
+  const list = (query.data || [])
+    .map(q => ({
+      ...q,
+      board: q.board,
+      subject:
+        subjectsQuery.data?.find(subject => subject.id === q.subjectId)?.name ||
+        `Disciplina ${q.subjectId}`,
+      options: parseOptions(q.options),
+      answer: q.answerIndex,
+    }))
+    .filter(
+      q => q.options.length > 1 && q.answer >= 0 && q.answer < q.options.length
+    );
   const [selected, setSelected] = useState(0);
-  const [answered, setAnswered] = useState<number | null>(null);
+  const [answersByQuestion, setAnswersByQuestion] = useState<
+    Record<number, number>
+  >({});
+  const [saveStatus, setSaveStatus] = useState<
+    Record<number, { status: "pending" | "saved" | "error"; message?: string }>
+  >({});
+  const questionStartedAt = useRef(Date.now());
   const [comment, setComment] = useState("");
   const addComment = trpc.comments.add.useMutation({
     onSuccess: () => {
@@ -55,6 +84,45 @@ export function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
     { enabled: Boolean(filteredList[selected]?.id) }
   );
   const q: any = filteredList[selected] || filteredList[0];
+  const answered = q ? (answersByQuestion[q.id] ?? null) : null;
+  useEffect(() => {
+    questionStartedAt.current = Date.now();
+  }, [q?.id]);
+  const submitAnswer = (answerIndex: number) => {
+    if (!q || answersByQuestion[q.id] !== undefined) return;
+    setAnswersByQuestion(previous => ({ ...previous, [q.id]: answerIndex }));
+    setSaveStatus(previous => ({ ...previous, [q.id]: { status: "pending" } }));
+    const isCorrect = answerIndex === q.answer;
+    const minutes = Math.max(
+      0,
+      Math.floor((Date.now() - questionStartedAt.current) / 60_000)
+    );
+    recordAnswer.mutate(
+      {
+        title: `Prática: ${String(q.topic || "Questão").slice(0, 170)}`,
+        correct: isCorrect ? 1 : 0,
+        total: 1,
+        minutes,
+        subjectBreakdown: {
+          [q.subject || "Disciplina"]: { correct: isCorrect ? 1 : 0, total: 1 },
+        },
+        incorrectQuestionIds: isCorrect ? [] : [q.id],
+        layer,
+      },
+      {
+        onSuccess: () =>
+          setSaveStatus(previous => ({
+            ...previous,
+            [q.id]: { status: "saved" },
+          })),
+        onError: error =>
+          setSaveStatus(previous => ({
+            ...previous,
+            [q.id]: { status: "error", message: error.message },
+          })),
+      }
+    );
+  };
   const submitComment = () => {
     if (q?.id && comment.trim())
       addComment.mutate({ questionId: q.id, body: comment.trim() });
@@ -125,7 +193,6 @@ export function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
                   className={i === selected ? "selected" : ""}
                   onClick={() => {
                     setSelected(i);
-                    setAnswered(null);
                   }}
                 >
                   <small>
@@ -149,7 +216,9 @@ export function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
                   <button
                     key={option}
                     className={`${answered !== null && i === q.answer ? "correct" : ""} ${answered === i && i !== q.answer ? "wrong" : ""}`}
-                    onClick={() => setAnswered(i)}
+                    disabled={answered !== null}
+                    aria-pressed={answered === i}
+                    onClick={() => submitAnswer(i)}
                   >
                     <i>{String.fromCharCode(65 + i)}</i>
                     <span>{option}</span>
@@ -165,14 +234,28 @@ export function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
                     {answered === q.answer ? "Você acertou." : "Vale revisar."}
                   </b>
                   <p>{q.explanation}</p>
-                  <button
-                    onClick={() => {
-                      review.mutate({ questionId: q.id });
-                      onChange("review");
-                    }}
-                  >
-                    Salvar na revisão <Plus size={14} />
-                  </button>
+                  {saveStatus[q.id]?.status === "pending" && (
+                    <p>Salvando sua resposta...</p>
+                  )}
+                  {saveStatus[q.id]?.status === "error" && (
+                    <p role="alert">
+                      A resposta foi marcada, mas não foi possível salvar o
+                      desempenho: {saveStatus[q.id]?.message}
+                    </p>
+                  )}
+                  {saveStatus[q.id]?.status === "saved" && (
+                    <p>Resposta registrada no seu histórico de desempenho.</p>
+                  )}
+                  {answered === q.answer && (
+                    <button
+                      onClick={() => {
+                        review.mutate({ questionId: q.id });
+                        onChange("review");
+                      }}
+                    >
+                      Salvar na revisão <Plus size={14} />
+                    </button>
+                  )}
                 </div>
               )}
               <div className="paper-footer">
@@ -180,7 +263,7 @@ export function QuestionsView({ onChange }: { onChange: (v: View) => void }) {
                   <Clock3 size={14} /> tempo médio 1min 20s
                 </span>
                 <span>
-                  <Trophy size={14} /> vale 10 pontos
+                  <Trophy size={14} /> desempenho registrado por resposta
                 </span>
               </div>
               <div className="question-comments">

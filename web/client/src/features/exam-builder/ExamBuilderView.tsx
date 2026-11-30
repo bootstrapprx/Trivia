@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import {
-  ArrowUpRight,
-  Sparkles,
-} from "lucide-react";
-import { type View } from "@/app/types";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 
-export function ExamBuilderView({ onChange }: { onChange: (v: View) => void }) {
+export function ExamBuilderView({
+  onStartExam,
+}: {
+  onStartExam: (questionIds: number[], title: string) => void;
+}) {
   const [board, setBoard] = useState("CEBRASPE");
   const [subjects, setSubjects] = useState<string[]>([
     "Direito Constitucional",
@@ -26,12 +26,14 @@ export function ExamBuilderView({ onChange }: { onChange: (v: View) => void }) {
     },
     { enabled: false }
   );
-  const toggle = (name: string) =>
+  const toggle = (name: string) => {
+    setGenerated(false);
     setSubjects(current =>
       current.includes(name)
         ? current.filter(item => item !== name)
         : [...current, name]
     );
+  };
   return (
     <div className="new-page">
       <PageHeader
@@ -45,7 +47,13 @@ export function ExamBuilderView({ onChange }: { onChange: (v: View) => void }) {
           <h2>Personalize seu simulado</h2>
           <label>
             Banca examinadora
-            <select value={board} onChange={e => setBoard(e.target.value)}>
+            <select
+              value={board}
+              onChange={e => {
+                setGenerated(false);
+                setBoard(e.target.value);
+              }}
+            >
               <option>CEBRASPE</option>
               <option>FGV</option>
               <option>FCC</option>
@@ -56,7 +64,10 @@ export function ExamBuilderView({ onChange }: { onChange: (v: View) => void }) {
             Nível de dificuldade
             <select
               value={difficulty}
-              onChange={e => setDifficulty(e.target.value)}
+              onChange={e => {
+                setGenerated(false);
+                setDifficulty(e.target.value);
+              }}
             >
               <option>Mista</option>
               <option>Básica</option>
@@ -87,6 +98,7 @@ export function ExamBuilderView({ onChange }: { onChange: (v: View) => void }) {
               await generate.refetch();
               setGenerated(true);
             }}
+            disabled={generate.isFetching || subjects.length === 0}
           >
             <Sparkles size={16} /> Gerar simulado
           </Button>
@@ -99,18 +111,30 @@ export function ExamBuilderView({ onChange }: { onChange: (v: View) => void }) {
               </span>
               <h2>Desafio {board}</h2>
               <p>
-                {subjects.length || 1} disciplinas · {difficulty.toLowerCase()}{" "}
-                · {generate.data?.length || 0} questões encontradas
+                {subjects.length} disciplinas · {difficulty.toLowerCase()} ·{" "}
+                {generate.data?.length || 0} questões encontradas
               </p>
               <div className="generated-meta">
-                <b>40</b>
+                <b>{generate.data?.length || 0}</b>
                 <small>questões</small>
-                <b>45</b>
+                <b>40</b>
                 <small>minutos</small>
               </div>
-              <Button className="paper-button" onClick={() => onChange("mock")}>
+              <Button
+                className="paper-button"
+                disabled={!generate.data?.length}
+                onClick={() =>
+                  onStartExam(
+                    (generate.data || []).map(question => question.id),
+                    `Simulado ${board}`
+                  )
+                }
+              >
                 Começar agora <ArrowUpRight size={16} />
               </Button>
+              {!generate.data?.length && (
+                <p>Nenhuma questão corresponde aos filtros selecionados.</p>
+              )}
             </>
           ) : (
             <>

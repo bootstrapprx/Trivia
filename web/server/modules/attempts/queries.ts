@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import { attempts, reviewItems } from "../../../drizzle/schema";
 import { getDb, type LearningLayer } from "../../_core/db";
 
@@ -37,7 +38,13 @@ export async function recordAttempt(
   layer: LearningLayer = "trivia"
 ) {
   const db = await getDb();
-  if (!db) return undefined;
+  if (!db) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message:
+        "Trivia attempt history is unavailable because the database is not configured.",
+    });
+  }
   const result = await db.insert(attempts).values({
     userId,
     title,

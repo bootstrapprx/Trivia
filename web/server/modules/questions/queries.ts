@@ -30,6 +30,7 @@ export async function generateExamQuestions(
         .from(subjects)
         .where(inArray(subjects.name, subjectNames))
     : [];
+  if (subjectNames.length && subjectRows.length === 0) return [];
   const filters = [eq(questions.board, board)];
   if (subjectRows.length) {
     filters.push(
