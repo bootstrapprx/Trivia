@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { openLmsLogin } from "@/lib/lms-auth";
 import { trpc } from "@/lib/trpc";
@@ -11,8 +11,10 @@ import {
   LogOut,
   Menu,
   Search,
+  Settings2,
   X,
 } from "lucide-react";
+import type { AppearancePreferences } from "@/app/appearance";
 import { layerMeta } from "@/app/layers";
 import { visibleNavGroups } from "@/app/nav";
 import { type View, type LearningLayer } from "@/app/types";
@@ -24,6 +26,7 @@ export function Shell({
   active,
   onChange,
   layer,
+  appearance,
   dark,
   onToggleTheme,
   onOpenLanding,
@@ -33,6 +36,7 @@ export function Shell({
   onChange: (v: View) => void;
   layer: LearningLayer;
   onLayerChange: (value: LearningLayer) => void;
+  appearance: AppearancePreferences;
   dark: boolean;
   onToggleTheme: () => void;
   onOpenLanding: () => void;
@@ -40,6 +44,8 @@ export function Shell({
 }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const gamification = trpc.gamification.me.useQuery(undefined, {
@@ -50,12 +56,24 @@ export function Shell({
   });
 
   useEffect(() => {
+    if (!accountMenuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!accountMenuRef.current?.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    window.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => window.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [accountMenuOpen]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSearchOpen(prev => !prev);
       } else if (event.key === "Escape") {
         setSearchOpen(false);
+        setAccountMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -67,7 +85,9 @@ export function Shell({
   const navGroups = visibleNavGroups(user?.role);
 
   const flatItems = navGroups.flatMap(g => g.items);
-  const activeLabel = flatItems.find(n => n.id === active)?.label || "Estação";
+  const activeLabel =
+    flatItems.find(n => n.id === active)?.label ||
+    (active === "profile" ? "Meu perfil" : "Estação");
   const displayName =
     user?.name?.trim() || user?.email?.split("@")[0] || "Visitante";
   const firstName = displayName.split(/\s+/)[0];
@@ -101,8 +121,26 @@ export function Shell({
     onOpenLanding();
   };
 
+  const openProfile = () => {
+    onChange("profile");
+    setAccountMenuOpen(false);
+    setOpen(false);
+  };
+
   return (
-    <div className={`new-shell ${dark ? "dark-mode" : ""}`}>
+    <div
+      className={`new-shell ${dark ? "dark-mode" : ""}`}
+      data-palette={appearance.palette}
+      data-pattern={appearance.pattern}
+      data-effect={appearance.effect}
+      data-theme={appearance.theme}
+      data-motion={appearance.motion ? "on" : "off"}
+      style={
+        {
+          "--portal-effect-strength": appearance.intensity / 100,
+        } as CSSProperties
+      }
+    >
       <aside className={`new-rail ${open ? "open" : ""}`}>
         <div className="rail-top-fixed">
           <button
@@ -134,13 +172,19 @@ export function Shell({
             </small>
           </QuickLiquidSurface>
 
-          <div className="rail-user">
+          <button
+            type="button"
+            className="rail-user rail-profile-btn"
+            onClick={openProfile}
+            aria-label={`Abrir perfil de ${displayName}`}
+            title="Perfil e configurações"
+          >
             <span>{initial}</span>
             <div>
               <b>{firstName}</b>
               <small>{roleBadgeLabel}</small>
             </div>
-          </div>
+          </button>
         </div>
 
         <nav className="rail-nav-scroll" aria-label="Menu da estação de estudo">
@@ -287,9 +331,31 @@ export function Shell({
             >
               {dark ? "☼" : "◐"}
             </button>
-            <span className="header-avatar" title={displayName}>
-              {initial}
-            </span>
+            <div className="header-account" ref={accountMenuRef}>
+              <button
+                type="button"
+                className="header-avatar-button"
+                onClick={() => setAccountMenuOpen(value => !value)}
+                aria-label={`Abrir perfil e configurações de ${displayName}`}
+                aria-haspopup="menu"
+                aria-expanded={accountMenuOpen}
+                title="Perfil e configurações"
+              >
+                <span className="header-avatar">{initial}</span>
+              </button>
+              {accountMenuOpen && (
+                <div className="account-menu" role="menu">
+                  <div className="account-menu-identity">
+                    <b>{displayName}</b>
+                    <small>{roleBadgeLabel}</small>
+                  </div>
+                  <button type="button" role="menuitem" onClick={openProfile}>
+                    <Settings2 size={15} />
+                    <span>Meu perfil e aparência</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </QuickLiquidSurface>
 

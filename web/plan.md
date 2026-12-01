@@ -25,6 +25,10 @@ Seguir a referência fornecida e a marca já presente no portal: verde-petróleo
 - `/aulas/:moduleId`: sala com corpo da lição seguro, vídeo quando o endereço é reconhecido como YouTube, duração, progresso posicional `aula N de M`, retorno ao curso e navegação anterior/próxima. Conteúdo vazio deve mostrar uma mensagem honesta, sem placeholder didático.
 - `/rota`: mantém a trilha principal da camada ativa, remove conclusão inventada e leva qualquer aula selecionada à respectiva sala.
 
+## Personalização visual do aluno
+
+Manter o estilo atual Trivia como estado inicial para alunos sem preferências: paleta original, tema claro, fundo liso e sem efeito adicional. Permitir substituir esse preset por efeitos mutuamente exclusivos (incluindo QuickLiquid mais leve, vidro fosco e aurora), escolher padrões discretos de fundo e paletas de cores; intensidade e movimento devem ser ajustáveis e respeitar `prefers-reduced-motion`. A página `/perfil` será aberta pela badge do aluno e reunirá identidade e aparência. As preferências serão pré-visualizadas imediatamente, salvas por usuário no navegador e restauráveis ao padrão inicial, sem migração nem alteração de dados do LMS. Vidro fica restrito a superfícies decorativas, com parâmetros leves e fallback estático.
+
 ## Dados e segurança
 
 Persistir o corpo HTML de Frappe em uma coluna `modules.content` usando a importação existente e identificar ligações por `source/sourceId`. Duração ausente é representada como desconhecida, nunca como uma estimativa inventada. Sanitizar rich text com uma allowlist antes de renderizar; vídeos só são incorporados quando o URL pertence a um domínio permitido. Leituras devolvem apenas dados necessários para exibir o catálogo e a sala. Não introduzir schema de conclusão individual nesta entrega, pois não há hoje um registro autoritativo de conclusão de aula que possa ser reutilizado sem alterar outros fluxos; a UI não afirmará progresso concluído.

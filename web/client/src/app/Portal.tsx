@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useStudentAppearance } from "@/app/appearance";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
@@ -8,6 +9,7 @@ import { pathForView, viewFromPath } from "@/app/nav";
 import { STORAGE_KEYS, readStoredString, writeStored } from "@/app/storage";
 import { type View, type LearningLayer } from "@/app/types";
 import { Mark } from "@/components/Mark";
+import { AppearanceContext } from "@/contexts/AppearanceContext";
 import { AchievementsView } from "@/features/achievements/AchievementsView";
 import { AdminView } from "@/features/admin/AdminView";
 import { CalendarView } from "@/features/calendar/CalendarView";
@@ -22,6 +24,7 @@ import { MaterialsView } from "@/features/materials/MaterialsView";
 import { MockExamsView } from "@/features/mock-exams/MockExamsView";
 import { NotebookView } from "@/features/notebook/NotebookView";
 import { NotificationHistoryView } from "@/features/notifications/NotificationHistoryView";
+import { ProfileView } from "@/features/profile/ProfileView";
 import { AdaptivePlanView } from "@/features/plan/AdaptivePlanView";
 import { ProfessorDashboardView } from "@/features/professor/ProfessorDashboardView";
 import { QuestionsView } from "@/features/questions/QuestionsView";
@@ -41,17 +44,14 @@ export function Portal({
 }) {
   const { user, loading } = useAuth();
   const [location, setLocation] = useLocation();
-  const [dark, setDark] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      readStoredString(STORAGE_KEYS.theme) === "dark"
-  );
+  const {
+    preferences: appearance,
+    updatePreferences: updateAppearance,
+    resetPreferences: resetAppearance,
+  } = useStudentAppearance(user?.id);
+  const dark = appearance.theme === "dark";
   const toggleTheme = () =>
-    setDark(value => {
-      const next = !value;
-      writeStored(STORAGE_KEYS.theme, next ? "dark" : "light");
-      return next;
-    });
+    updateAppearance({ theme: dark ? "light" : "dark" });
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -129,6 +129,11 @@ export function Portal({
   }
 
   const showLanding = forceLanding || (!user && !previewMode);
+  const appearanceContext = {
+    preferences: appearance,
+    updatePreferences: updateAppearance,
+    resetPreferences: resetAppearance,
+  };
   if (showLanding) {
     return (
       <LandingPage
@@ -149,81 +154,101 @@ export function Portal({
   }
 
   return (
-    <Shell
-      active={active}
-      onChange={handleViewChange}
-      layer={layer}
-      onLayerChange={setLayer}
-      dark={dark}
-      onToggleTheme={toggleTheme}
-      onOpenLanding={() => {
-        if (user) {
-          setLocation("/apresentacao");
-        } else {
-          onPreviewModeChange?.(false);
-          setLocation("/");
-        }
-      }}
-    >
-      {active === "home" && (
-        <DashboardView
-          onChange={handleViewChange}
-          layer={layer}
-          onLayerChange={setLayer}
-          unlocked={unlocked}
-          readiness={
-            (layerProgress.data?.readiness || {
-              "180": 0,
-              trivia: 0,
-              "360": 0,
-            }) as Record<LearningLayer, number>
+    <AppearanceContext.Provider value={appearanceContext}>
+      <Shell
+        active={active}
+        onChange={handleViewChange}
+        layer={layer}
+        onLayerChange={setLayer}
+        dark={dark}
+        appearance={appearance}
+        onToggleTheme={toggleTheme}
+        onOpenLanding={() => {
+          if (user) {
+            setLocation("/apresentacao");
+          } else {
+            onPreviewModeChange?.(false);
+            setLocation("/");
           }
-        />
-      )}
-      {active === "route" && (
-        <RouteView onChange={handleViewChange} layer={layer} />
-      )}
-      {active === "courses" && !courseDetailPath && !classroomPath && (
-        <CourseCatalogView layer={layer} dark={dark} />
-      )}
-      {courseId !== null && (
-        <CourseDetailView courseId={courseId} dark={dark} />
-      )}
-      {moduleId !== null && <ClassroomView moduleId={moduleId} dark={dark} />}
-      {active === "questions" && (
-        <QuestionsView onChange={handleViewChange} layer={layer} />
-      )}
-      {active === "mock" && (
-        <MockExamsView
-          layer={layer}
-          preparedExam={preparedExam}
-          onExamStarted={() => setPreparedExam(null)}
-        />
-      )}
-      {active === "review" && <ReviewView onChange={handleViewChange} />}
-      {active === "tutor" && <TutorView onChange={handleViewChange} />}
-      {active === "stats" && <StatsView layer={layer} />}
-      {active === "evolution" && (
-        <EvolutionView
-          layer={layer}
-          onLayerChange={setLayer}
-          unlocked={unlocked}
-        />
-      )}
-      {active === "generator" && (
-        <ExamBuilderView onStartExam={startPreparedExam} />
-      )}
-      {active === "notebook" && <NotebookView onChange={handleViewChange} />}
-      {active === "materials" && <MaterialsView />}
-      {active === "calendar" && <CalendarView layer={layer} />}
-      {active === "notifications" && <NotificationHistoryView />}
-      {active === "community" && <CommunityView />}
-      {active === "plan" && <AdaptivePlanView layer={layer} />}
-      {active === "share" && <AchievementsView />}
-      {active === "professor" && (
-        <ProfessorDashboardView onChange={handleViewChange} />
-      )}
-      {active === "admin" && <AdminView />}
-    </Shell>
+        }}
+      >
+        {active === "home" && (
+          <DashboardView
+            onChange={handleViewChange}
+            layer={layer}
+            onLayerChange={setLayer}
+            unlocked={unlocked}
+            readiness={
+              (layerProgress.data?.readiness || {
+                "180": 0,
+                trivia: 0,
+                "360": 0,
+              }) as Record<LearningLayer, number>
+            }
+          />
+        )}
+        {active === "route" && (
+          <RouteView onChange={handleViewChange} layer={layer} />
+        )}
+        {active === "courses" && !courseDetailPath && !classroomPath && (
+          <CourseCatalogView layer={layer} dark={dark} />
+        )}
+        {courseId !== null && (
+          <CourseDetailView courseId={courseId} dark={dark} />
+        )}
+        {moduleId !== null && <ClassroomView moduleId={moduleId} dark={dark} />}
+        {active === "questions" && (
+          <QuestionsView onChange={handleViewChange} layer={layer} />
+        )}
+        {active === "mock" && (
+          <MockExamsView
+            layer={layer}
+            preparedExam={preparedExam}
+            onExamStarted={() => setPreparedExam(null)}
+          />
+        )}
+        {active === "review" && <ReviewView onChange={handleViewChange} />}
+        {active === "tutor" && <TutorView onChange={handleViewChange} />}
+        {active === "stats" && <StatsView layer={layer} />}
+        {active === "evolution" && (
+          <EvolutionView
+            layer={layer}
+            onLayerChange={setLayer}
+            unlocked={unlocked}
+          />
+        )}
+        {active === "generator" && (
+          <ExamBuilderView onStartExam={startPreparedExam} />
+        )}
+        {active === "notebook" && <NotebookView onChange={handleViewChange} />}
+        {active === "materials" && <MaterialsView />}
+        {active === "calendar" && <CalendarView layer={layer} />}
+        {active === "notifications" && <NotificationHistoryView />}
+        {active === "community" && <CommunityView />}
+        {active === "plan" && <AdaptivePlanView layer={layer} />}
+        {active === "share" && <AchievementsView />}
+        {active === "professor" && (
+          <ProfessorDashboardView onChange={handleViewChange} />
+        )}
+        {active === "admin" && <AdminView />}
+        {active === "profile" && (
+          <ProfileView
+            name={
+              user?.name?.trim() || user?.email?.split("@")[0] || "Visitante"
+            }
+            email={user?.email ?? null}
+            role={
+              user?.role === "admin"
+                ? "Administrador"
+                : user?.role === "professor"
+                  ? "Professor"
+                  : user
+                    ? "Aluno"
+                    : "Modo prévia"
+            }
+          />
+        )}
+      </Shell>
+    </AppearanceContext.Provider>
   );
 }

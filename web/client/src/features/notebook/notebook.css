@@ -42,8 +42,8 @@
   gap:14px;
   align-items:center;
   padding:19px;
-  background:#f9f8f4;
-  border:1px solid #d8dad2;
+  background:var(--portal-surface);
+  border:1px solid var(--portal-border);
 }
 
 .notebook-star {
@@ -55,7 +55,7 @@
 }
 
 .notebook-list article span,.notebook-list article small {
-  color:#d36b52;
+  color:var(--portal-accent);
   font-size:9px;
   letter-spacing:.08em;
 }

@@ -1,0 +1,426 @@
+/* Student appearance controls: defaults mirror the original, effect-free Trivia shell. */
+.new-shell {
+  --portal-canvas: #f2f0ea;
+  --portal-surface: #f9f8f4;
+  --portal-ink: #202827;
+  --portal-heading: #244c45;
+  --portal-rail: #183432;
+  --portal-accent: #e76f51;
+  --portal-highlight: #e9b673;
+  --portal-border: #d8dad2;
+  --portal-muted: #77827a;
+  --portal-pattern-rgb: 36, 76, 69;
+  min-height: 100vh;
+  background-color: var(--portal-canvas);
+  color: var(--portal-ink);
+}
+
+.new-shell[data-palette="ocean"] {
+  --portal-canvas: #edf4f4;
+  --portal-surface: #f9fdfd;
+  --portal-ink: #203037;
+  --portal-heading: #285664;
+  --portal-rail: #183947;
+  --portal-accent: #348ba0;
+  --portal-highlight: #dfb66d;
+  --portal-border: #d1e0e1;
+  --portal-muted: #71858a;
+  --portal-pattern-rgb: 41, 100, 115;
+}
+
+.new-shell.dark-mode[data-palette="ocean"] {
+  --portal-canvas: #101d22;
+  --portal-surface: #172a30;
+  --portal-ink: #e7f0f0;
+  --portal-heading: #b4dce0;
+  --portal-rail: #10232b;
+  --portal-accent: #59b0bb;
+  --portal-highlight: #e9c67e;
+  --portal-border: #2c464c;
+  --portal-muted: #a0b6b8;
+  --portal-pattern-rgb: 118, 176, 181;
+}
+
+.new-shell[data-palette="orchid"] {
+  --portal-canvas: #f3f0f6;
+  --portal-surface: #fcf9fd;
+  --portal-ink: #2b2632;
+  --portal-heading: #4b3d5c;
+  --portal-rail: #332841;
+  --portal-accent: #9a71bc;
+  --portal-highlight: #d6a7c8;
+  --portal-border: #dfd6e7;
+  --portal-muted: #82788e;
+  --portal-pattern-rgb: 86, 67, 104;
+}
+
+.new-shell.dark-mode[data-palette="orchid"] {
+  --portal-canvas: #191520;
+  --portal-surface: #241d2d;
+  --portal-ink: #f0eaf4;
+  --portal-heading: #ddc8ee;
+  --portal-rail: #20182b;
+  --portal-accent: #bd91da;
+  --portal-highlight: #e7bbd4;
+  --portal-border: #40334d;
+  --portal-muted: #b9a9c4;
+  --portal-pattern-rgb: 195, 156, 212;
+}
+
+.new-shell[data-palette="terracotta"] {
+  --portal-canvas: #f5eee8;
+  --portal-surface: #fffaf5;
+  --portal-ink: #312a27;
+  --portal-heading: #68473d;
+  --portal-rail: #49332f;
+  --portal-accent: #c76e52;
+  --portal-highlight: #d9aa70;
+  --portal-border: #e4d6ca;
+  --portal-muted: #8c7a70;
+  --portal-pattern-rgb: 112, 76, 62;
+}
+
+.new-shell.dark-mode[data-palette="terracotta"] {
+  --portal-canvas: #201917;
+  --portal-surface: #2b211e;
+  --portal-ink: #f2e9e2;
+  --portal-heading: #e7c8b1;
+  --portal-rail: #2a1e1c;
+  --portal-accent: #e08a6d;
+  --portal-highlight: #e3bb7b;
+  --portal-border: #4b3831;
+  --portal-muted: #c4a99a;
+  --portal-pattern-rgb: 207, 143, 111;
+}
+
+.new-shell[data-palette="night"] {
+  --portal-canvas: #edf2f0;
+  --portal-surface: #f8fcfa;
+  --portal-ink: #232d2d;
+  --portal-heading: #28514d;
+  --portal-rail: #172326;
+  --portal-accent: #4c928c;
+  --portal-highlight: #c5a66c;
+  --portal-border: #d4dfdc;
+  --portal-muted: #758580;
+  --portal-pattern-rgb: 47, 91, 85;
+}
+
+.new-shell.dark-mode[data-palette="night"] {
+  --portal-canvas: #10191c;
+  --portal-surface: #172326;
+  --portal-ink: #e8f0ed;
+  --portal-heading: #afd3c9;
+  --portal-rail: #10191c;
+  --portal-accent: #72c4b5;
+  --portal-highlight: #e2c17d;
+  --portal-border: #2b3e3d;
+  --portal-muted: #a1b4ae;
+  --portal-pattern-rgb: 116, 187, 171;
+}
+
+.new-shell.dark-mode[data-palette="trivia"] {
+  --portal-canvas: #101d1b;
+  --portal-surface: #172724;
+  --portal-ink: #e9eee8;
+  --portal-heading: #c0d7cb;
+  --portal-rail: #132b27;
+  --portal-accent: #e78165;
+  --portal-highlight: #e9b673;
+  --portal-border: #2d4942;
+  --portal-muted: #a4b6ad;
+  --portal-pattern-rgb: 123, 164, 148;
+}
+
+.new-shell .new-rail {
+  background: var(--portal-rail);
+}
+
+.new-shell .new-main,
+.new-shell .new-content-area {
+  background-color: var(--portal-canvas);
+}
+
+.new-shell .new-header {
+  border-color: var(--portal-border);
+  background: color-mix(in srgb, var(--portal-canvas) 91%, transparent);
+}
+
+.new-shell .new-rail nav button.active {
+  background: var(--portal-accent);
+}
+
+.new-shell .rail-layer b,
+.new-shell .appearance-preview-label {
+  color: var(--portal-highlight);
+}
+
+.new-shell[data-effect="original"] .new-header {
+  background-color: var(--portal-canvas);
+  backdrop-filter: none;
+}
+
+.new-content-area {
+  position: relative;
+  min-height: 100%;
+  isolation: isolate;
+  background-repeat: repeat;
+  background-attachment: fixed;
+}
+
+.new-content-area::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  opacity: calc(0.025 + var(--portal-effect-strength, 0.48) * 0.16);
+}
+
+.new-content-area > * {
+  position: relative;
+  z-index: 1;
+}
+
+.new-shell[data-pattern="dots"] .new-content-area::before {
+  background-image: radial-gradient(
+    rgba(var(--portal-pattern-rgb), 0.7) 0.8px,
+    transparent 0.9px
+  );
+  background-size: 22px 22px;
+}
+
+.new-shell[data-pattern="grid"] .new-content-area::before {
+  background-image:
+    linear-gradient(rgba(var(--portal-pattern-rgb), 0.45) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      rgba(var(--portal-pattern-rgb), 0.45) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
+}
+
+.new-shell[data-pattern="waves"] .new-content-area::before {
+  background-image: repeating-radial-gradient(
+    ellipse at 10% 95%,
+    transparent 0 18px,
+    rgba(var(--portal-pattern-rgb), 0.4) 19px 20px,
+    transparent 21px 38px
+  );
+  background-size: 150px 100px;
+}
+
+.new-shell[data-pattern="contours"] .new-content-area::before {
+  background-image: repeating-radial-gradient(
+    ellipse at 50% 50%,
+    transparent 0 15px,
+    rgba(var(--portal-pattern-rgb), 0.38) 16px 17px,
+    transparent 18px 30px
+  );
+  background-size: 120px 120px;
+}
+
+.new-shell[data-effect="frosted"] .quick-liquid-surface {
+  border-color: color-mix(in srgb, var(--portal-border) 72%, white);
+  background-color: color-mix(in srgb, var(--portal-surface) 78%, transparent);
+  backdrop-filter: blur(calc(7px + var(--portal-effect-strength, 0.48) * 11px))
+    saturate(1.12);
+  box-shadow:
+    0 8px 24px rgba(16, 35, 31, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+.new-shell.dark-mode[data-effect="frosted"] .quick-liquid-surface {
+  border-color: color-mix(in srgb, var(--portal-border) 86%, white 8%);
+  background-color: color-mix(in srgb, var(--portal-surface) 82%, transparent);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.new-shell[data-effect="aurora"] .quick-liquid-surface {
+  border-color: color-mix(
+    in srgb,
+    var(--portal-accent) 24%,
+    var(--portal-border)
+  );
+  background-image: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--portal-accent) 15%, var(--portal-surface)),
+    color-mix(in srgb, var(--portal-highlight) 14%, var(--portal-surface)),
+    color-mix(in srgb, var(--portal-heading) 12%, var(--portal-surface))
+  );
+  background-size: 180% 180%;
+  box-shadow: 0 8px 24px rgba(24, 52, 50, 0.08);
+}
+
+.new-shell[data-effect="aurora"][data-motion="on"] .quick-liquid-surface {
+  animation: trivia-aurora-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes trivia-aurora-drift {
+  from {
+    background-position: 0% 30%;
+  }
+  to {
+    background-position: 100% 70%;
+  }
+}
+
+.new-shell[data-motion="off"] *,
+.new-shell[data-motion="off"] *::before,
+.new-shell[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+.account-menu-wrap,
+.header-account {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.header-avatar-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.header-avatar-button:focus-visible,
+.rail-profile-btn:focus-visible {
+  outline: 2px solid var(--portal-highlight);
+  outline-offset: 3px;
+}
+
+.account-menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 238px;
+  padding: 8px;
+  border: 1px solid var(--portal-border);
+  border-radius: 10px;
+  background: var(--portal-surface);
+  color: var(--portal-ink);
+  box-shadow: 0 18px 44px rgba(10, 25, 22, 0.2);
+}
+
+.account-menu-identity {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px 11px;
+  border-bottom: 1px solid var(--portal-border);
+}
+
+.account-menu-identity b {
+  overflow: hidden;
+  color: var(--portal-heading);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-identity small {
+  color: var(--portal-muted);
+  font-size: 9px;
+}
+
+.account-menu > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--portal-heading);
+  font-size: 11px;
+  text-align: left;
+}
+
+.account-menu > button:hover,
+.account-menu > button:focus-visible {
+  background: color-mix(in srgb, var(--portal-accent) 11%, transparent);
+  color: var(--portal-accent);
+}
+
+.new-shell .rail-profile-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.new-shell .rail-profile-btn:hover {
+  background: color-mix(in srgb, white 6%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-shell[data-motion="on"] .quick-liquid-surface,
+  .appearance-page .effect-preview-aurora .effect-preview-sample {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .account-menu {
+    right: -5px;
+  }
+}
+
+.new-shell[data-effect="frosted"] .quick-liquid-surface {
+  backdrop-filter: blur(calc(var(--portal-effect-strength, 0.48) * 18px))
+    saturate(1.12);
+}
+
+.new-shell[data-effect="aurora"] .quick-liquid-surface {
+  position: relative;
+  isolation: isolate;
+  background-image: none;
+  animation: none;
+}
+
+.new-shell[data-effect="aurora"] .quick-liquid-surface::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--portal-accent) 34%, var(--portal-surface)),
+    color-mix(in srgb, var(--portal-highlight) 30%, var(--portal-surface)),
+    color-mix(in srgb, var(--portal-heading) 26%, var(--portal-surface))
+  );
+  background-size: 180% 180%;
+  content: "";
+  opacity: calc(0.04 + var(--portal-effect-strength, 0.48) * 0.2);
+  pointer-events: none;
+}
+
+.new-shell[data-effect="aurora"][data-motion="on"]
+  .quick-liquid-surface::before {
+  animation: trivia-aurora-drift 18s ease-in-out infinite alternate;
+}
+
+.new-shell[data-effect="aurora"] .quick-liquid-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-shell[data-motion="on"] .quick-liquid-surface::before {
+    animation: none !important;
+  }
+}

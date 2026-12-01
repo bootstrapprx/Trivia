@@ -25,7 +25,7 @@
   padding:10px 18px;
   border:0;
   color:#fff;
-  background:#db7057;
+  background:var(--portal-accent);
   font-size:11px;
 }
 
@@ -42,7 +42,7 @@
   place-items:center;
   border-radius:50%;
   color:#fff;
-  background:#db7057;
+  background:var(--portal-accent);
   font-size:12px;
 }
 
@@ -89,7 +89,7 @@
   padding:0;
   border:0;
   background:transparent;
-  color:#d36b52;
+  color:var(--portal-accent);
   font-size:10px;
 }
 
@@ -97,7 +97,7 @@
   margin-top:15px;
   padding:14px;
   background:#f1f2ed;
-  border-left:2px solid #d36b52;
+  border-left:2px solid var(--portal-accent);
 }
 
 .community-replies .comment-form {
@@ -116,5 +116,5 @@
   width:36px;
   border:0;
   color:#fff;
-  background:#244c45;
+  background:var(--portal-heading);
 }

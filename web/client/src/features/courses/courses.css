@@ -24,16 +24,18 @@
   }
 }
 
-.new-header.quick-liquid-header {
+.new-shell[data-effect="quick-liquid"] .new-header.quick-liquid-header {
   background: rgba(247, 245, 239, 0.72);
   backdrop-filter: none;
 }
 
-.dark-mode .new-header.quick-liquid-header {
+.new-shell[data-effect="quick-liquid"].dark-mode .new-header.quick-liquid-header {
   background: rgba(16, 29, 27, 0.76);
 }
 
-.new-rail .rail-layer.quick-liquid-rail-layer {
+.new-shell[data-effect="quick-liquid"]
+  .new-rail
+  .rail-layer.quick-liquid-rail-layer {
   background: rgba(255, 255, 255, 0.06);
 }
 

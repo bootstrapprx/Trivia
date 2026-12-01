@@ -8,8 +8,8 @@
   min-height:580px;
   display:flex;
   flex-direction:column;
-  border-top:3px solid #244c45;
-  background:#f9f8f4;
+  border-top:3px solid var(--portal-heading);
+  background:var(--portal-surface);
 }
 
 .tutor-head {
@@ -151,5 +151,5 @@
 }
 
 .dark-mode .chat.user {
-  background: #d9674f;
+  background: var(--portal-accent);
 }

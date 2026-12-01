@@ -6,8 +6,8 @@
 
 .generator-form,.generator-result {
   padding:30px;
-  border-top:3px solid #244c45;
-  background:#f9f8f4;
+  border-top:3px solid var(--portal-heading);
+  background:var(--portal-surface);
 }
 
 .generator-form h2 {

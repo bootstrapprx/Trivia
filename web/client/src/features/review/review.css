@@ -11,7 +11,7 @@
 
 .review-hero>div:last-child { text-align:right; }
 
-.review-hero>div:last-child b { color:#e9b673; }
+.review-hero>div:last-child b { color:var(--portal-highlight); }
 
 .review-grid {
   display:grid;
@@ -22,8 +22,8 @@
 
 .review-list,.review-note {
   padding:26px;
-  border-top:3px solid #244c45;
-  background:#f9f8f4;
+  border-top:3px solid var(--portal-heading);
+  background:var(--portal-surface);
 }
 
 .review-list h3 {

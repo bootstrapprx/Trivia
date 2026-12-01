@@ -53,7 +53,7 @@
 }
 
 .route-percent {
-  color:#f2bd80;
+  color:var(--portal-highlight);
   font-family:'DM Serif Display',serif;
   font-size:63px;
   line-height:1;
@@ -80,7 +80,7 @@
   background:rgba(255,255,255,.18);
 }
 
-.route-line [data-slot=progress-indicator] { background:#e9b673; }
+.route-line [data-slot=progress-indicator] { background:var(--portal-highlight); }
 
 .route-line>span {
   color:#a9c5b9;
@@ -109,7 +109,7 @@
   place-items:center;
   border-radius:50%;
   color:#1f4741;
-  background:#e9b673;
+  background:var(--portal-highlight);
 }
 
 .route-next small,.route-next b { display:block; }
@@ -180,7 +180,7 @@
   padding:22px 18px;
   border:1px solid #d7d8d0;
   border-radius:5px;
-  background:#f9f8f4;
+  background:var(--portal-surface);
   text-align:left;
 }
 

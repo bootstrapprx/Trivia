@@ -24,6 +24,14 @@
 - [x] Type-check, testes pertinentes, build de produção e formatação das fontes alteradas passam.
 - [x] A branch é commitada e enviada, e um PR é aberto para `main`.
 
+## Perfil do aluno e personalização visual
+
+- [x] Clicar na badge do aluno abre `/perfil`, com identidade da conta e acesso direto à personalização; a página funciona em desktop, celular e teclado.
+- [x] Para quem nunca personalizou, a aparência permanece no preset Trivia atual: paleta original, claro, fundo liso e sem efeito extra; somente uma escolha explícita do aluno altera esse padrão.
+- [x] O aluno pode alternar entre visual original, QuickLiquid mais leve, vidro fosco e aurora, ajustar intensidade/movimento, escolher padrões de fundo e paletas, visualizar as escolhas imediatamente e restaurar o preset.
+- [x] As preferências são salvas por usuário neste navegador, não vazam entre contas e incluem fallback legível; movimento reduzido do sistema desativa animações contínuas.
+- [x] A nova página está no manifesto de rotas; type-check, testes pertinentes, build de produção e formatação passam.
+
 ## Pré-requisito de ativação após merge
 
 - [ ] Aplicar a migração `0019_module_lesson_content.sql` no ambiente de implantação e sincronizar novamente o conteúdo do Frappe para preencher os corpos das aulas já existentes. Esta tarefa não acessou nem alterou banco algum.

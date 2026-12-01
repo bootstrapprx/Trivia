@@ -70,8 +70,8 @@
   margin:0 0 18px;
   padding:23px 25px;
   border:1px solid #d7d8d0;
-  border-left:3px solid #e76f51;
-  background:#f9f8f4;
+  border-left:3px solid var(--portal-accent);
+  background:var(--portal-surface);
 }
 
 .weekly-goal-card h2 {
@@ -171,7 +171,7 @@
   width:36px;
   border:0;
   color:#fff;
-  background:#244c45;
+  background:var(--portal-heading);
 }
 
 .dark-mode .goal-add input {
@@ -193,7 +193,7 @@
 .goal-module-tag {
   display:block!important;
   margin-top:3px!important;
-  color:#d36b52!important;
+  color:var(--portal-accent)!important;
   font-size:8px!important;
   overflow:hidden;
   text-overflow:ellipsis;
@@ -284,7 +284,7 @@
   margin:0;
   padding:0;
   border:0;
-  color:#e9b673;
+  color:var(--portal-highlight);
   background:transparent;
   font-size:9px;
 }

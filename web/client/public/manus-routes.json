@@ -21,6 +21,7 @@
     { "path": "/comunidade", "title": "Comunidade" },
     { "path": "/conquistas", "title": "Conquistas" },
     { "path": "/notificacoes", "title": "Notificações" },
+    { "path": "/perfil", "title": "Perfil e aparência" },
     { "path": "/professor", "title": "Painel do Professor" },
     { "path": "/admin", "title": "Administração" }
   ]

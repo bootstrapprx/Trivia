@@ -49,6 +49,7 @@ export const VIEW_ROUTES: Record<View, string> = {
   community: "/comunidade",
   share: "/conquistas",
   notifications: "/notificacoes",
+  profile: "/perfil",
   professor: "/professor",
   admin: "/admin",
 };

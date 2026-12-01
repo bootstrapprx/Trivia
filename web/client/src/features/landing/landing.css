@@ -4,7 +4,7 @@
 
 .landing-root {
   min-height: 100vh;
-  background: #f2f0ea;
+  background: var(--portal-canvas);
   color: #202827;
 }
 
@@ -26,7 +26,7 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(24, 52, 50, 0.96);
   backdrop-filter: blur(12px);
-  color: #f2f0ea;
+  color: var(--portal-canvas);
 }
 
 .landing-nav-inner {
@@ -124,7 +124,7 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 6px;
-  background: #e76f51;
+  background: var(--portal-accent);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -181,9 +181,9 @@
   position: relative;
   overflow: hidden;
   padding: 68px 0 78px;
-  background: radial-gradient(circle at 82% 18%, rgba(233, 182, 115, 0.13), transparent 42%), #183432;
+  background: radial-gradient(circle at 82% 18%, rgba(233, 182, 115, 0.13), transparent 42%), var(--portal-rail);
   color: #f5f2ea;
-  border-bottom: 4px solid #e76f51;
+  border-bottom: 4px solid var(--portal-accent);
 }
 
 .landing-hero-inner {
@@ -200,7 +200,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #e9b673;
+  color: var(--portal-highlight);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.15em;
@@ -210,7 +210,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #e76f51;
+  background: var(--portal-accent);
   box-shadow: 0 0 0 5px rgba(231, 111, 81, 0.18);
 }
 
@@ -225,7 +225,7 @@
 }
 
 .landing-hero-copy h1 em {
-  color: #f2bd80;
+  color: var(--portal-highlight);
   font-style: italic;
 }
 
@@ -262,7 +262,7 @@
   font-family: 'DM Serif Display', serif;
   font-size: 22px;
   font-weight: 400;
-  color: #f2bd80;
+  color: var(--portal-highlight);
 }
 
 .landing-trust-row span {
@@ -274,10 +274,10 @@
 
 /* Hero Interactive Stage Card */
 .stage-card {
-  border: 1px solid #d8dad2;
-  border-top: 4px solid #e9b673;
+  border: 1px solid var(--portal-border);
+  border-top: 4px solid var(--portal-highlight);
   border-radius: 8px;
-  background: #f9f8f4;
+  background: var(--portal-surface);
   color: #202827;
   box-shadow: 0 26px 60px rgba(8, 22, 20, 0.36);
   overflow: hidden;
@@ -325,13 +325,13 @@
 }
 
 .stage-tabs button.active {
-  border-color: #183432;
-  background: #183432;
+  border-color: var(--portal-rail);
+  background: var(--portal-rail);
   color: #fff;
 }
 
 .stage-tabs button.active span {
-  color: #f2bd80;
+  color: var(--portal-highlight);
 }
 
 .stage-card-body {
@@ -416,7 +416,7 @@
 
 .stage-track-pill small {
   display: block;
-  color: #e9b673;
+  color: var(--portal-highlight);
   font-size: 8.5px;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -483,13 +483,13 @@
   flex-direction: column;
   padding: 28px 26px;
   border: 1px solid #d7d9d0;
-  border-top: 4px solid #244c45;
+  border-top: 4px solid var(--portal-heading);
   border-radius: 6px;
-  background: #f9f8f4;
+  background: var(--portal-surface);
 }
 
 .landing-layer-card.accent-coral {
-  border-top-color: #e76f51;
+  border-top-color: var(--portal-accent);
 }
 .landing-layer-card.accent-gold {
   border-top-color: #dfaa5b;
@@ -540,7 +540,7 @@
   padding: 25px 24px;
   border: 1px solid #d6d8cf;
   border-radius: 6px;
-  background: #f9f8f4;
+  background: var(--portal-surface);
 }
 
 .landing-feature-icon {
@@ -575,13 +575,13 @@
   align-items: flex-start;
   padding: 28px 25px;
   border: 1px solid #d7d9d0;
-  border-top: 3px solid #244c45;
+  border-top: 3px solid var(--portal-heading);
   border-radius: 6px;
-  background: #f9f8f4;
+  background: var(--portal-surface);
 }
 
 .landing-platform-card.featured {
-  border-top-color: #e76f51;
+  border-top-color: var(--portal-accent);
   background: #214844;
   color: #fff;
 }
@@ -599,11 +599,11 @@
 
 .landing-platform-card.featured .platform-icon {
   background: rgba(233, 182, 115, 0.16);
-  color: #f2bd80;
+  color: var(--portal-highlight);
 }
 
 .landing-platform-card.featured .new-kicker {
-  color: #f2bd80;
+  color: var(--portal-highlight);
 }
 
 .landing-platform-card h3 {
@@ -656,7 +656,7 @@
 }
 
 .landing-platform-card.featured .landing-platform-link {
-  color: #f2bd80;
+  color: var(--portal-highlight);
 }
 
 .landing-professor-band {
@@ -666,8 +666,8 @@
 .professor-band-card {
   padding: 44px 46px;
   border-radius: 8px;
-  border-top: 4px solid #e9b673;
-  background: #183432;
+  border-top: 4px solid var(--portal-highlight);
+  background: var(--portal-rail);
   color: #f4f1e8;
 }
 
@@ -760,7 +760,7 @@
 
 .landing-footer-links button:hover,
 .landing-footer-links a:hover {
-  color: #d9674f;
+  color: var(--portal-accent);
 }
 
 /* Landing Dark Mode */

@@ -44,7 +44,7 @@
 
 .share-actions .new-primary {
   color:#fff;
-  background:#db7057;
+  background:var(--portal-accent);
 }
 
 .share-actions .paper-button {
@@ -72,7 +72,7 @@
 .share-week {
   background:#f0dfc1;
   color:#2e473f;
-  border-top-color:#db7057;
+  border-top-color:var(--portal-accent);
 }
 
 .share-week p { color:#69786f; }
@@ -83,7 +83,7 @@
 
 .share-week .share-actions .new-primary {
   color:#fff;
-  background:#244c45;
+  background:var(--portal-heading);
 }
 
 .share-result-card { background:#214844; }
@@ -140,7 +140,7 @@
   padding:10px 12px;
   border:1px solid #d7dad1;
   color:#40544d;
-  background:#f9f8f4;
+  background:var(--portal-surface);
   font-size:11px;
 }
 

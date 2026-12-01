@@ -27,7 +27,7 @@
 }
 
 .plan-list span {
-  color:#d36b52;
+  color:var(--portal-accent);
   font:400 21px 'DM Serif Display',serif;
 }
 

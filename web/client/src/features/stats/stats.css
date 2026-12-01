@@ -7,15 +7,15 @@
 
 .stats-summary>div,.stats-panel {
   padding:22px;
-  border:1px solid #d8dad2;
-  border-top:3px solid #244c45;
-  background:#f9f8f4;
+  border:1px solid var(--portal-border);
+  border-top:3px solid var(--portal-heading);
+  background:var(--portal-surface);
 }
 
 .stats-summary small,.stats-summary b,.stats-summary span { display:block; }
 
 .stats-summary small {
-  color:#d36b52;
+  color:var(--portal-accent);
   font-size:9px;
   letter-spacing:.13em;
   font-weight:800;
