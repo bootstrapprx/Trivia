@@ -1,10 +1,8 @@
-import {
-  Check,
-  ChevronRight,
-} from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 
 export function Agenda({
   time,
+  kind,
   title,
   detail,
   duration,
@@ -13,7 +11,8 @@ export function Agenda({
   done,
   onClick,
 }: {
-  time: string;
+  time?: string;
+  kind?: string;
   title: string;
   detail: string;
   duration: string;
@@ -27,7 +26,11 @@ export function Agenda({
       className={`agenda-row ${active ? "active" : ""}`}
       onClick={onClick}
     >
-      <time>{time}</time>
+      {time ? (
+        <time>{time}</time>
+      ) : (
+        kind && <span className="agenda-kind">{kind}</span>
+      )}
       <span className={`agenda-icon ${done ? "done" : ""}`}>
         {done ? <Check size={15} /> : icon}
       </span>

@@ -150,6 +150,27 @@
   font-size:10px;
 }
 
+.agenda-kind {
+  width:48px;
+  flex:0 0 48px;
+  color:#9b9f98;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+
+.agenda-empty,.chart-empty {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:84px;
+  padding:16px;
+  color:#929a93;
+  font-size:10px;
+  line-height:1.5;
+  text-align:center;
+}
+
 .agenda-icon {
   width:28px;
   height:28px;
@@ -231,6 +252,10 @@
   flex:1;
   display:block;
   background:#b8d0c1;
+}
+
+.bars .chart-empty {
+  width:100%;
 }
 
 .bars i.today { background:#e7795d; }

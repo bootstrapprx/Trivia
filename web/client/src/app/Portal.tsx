@@ -97,8 +97,6 @@ export function Portal({
   });
   const unlocked = (layerProgress.data?.unlocked || [
     "trivia",
-    "180",
-    "360",
   ]) as LearningLayer[];
 
   useEffect(() => {

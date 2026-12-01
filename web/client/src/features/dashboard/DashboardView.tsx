@@ -12,7 +12,6 @@ import {
   Play,
   Sparkles,
   Target,
-  Timer,
   Trophy,
 } from "lucide-react";
 import { layerMeta } from "@/app/layers";
@@ -53,6 +52,8 @@ export function DashboardView({
     { startDate, endDate, layer },
     { enabled: Boolean(user) }
   );
+  const goals = trpc.goals.list.useQuery({ layer }, { enabled: Boolean(user) });
+  const track = trpc.content.primaryTrack.useQuery({ layer });
   const attempts = trpc.attempts.list.useQuery(
     { layer },
     { enabled: Boolean(user) }
@@ -62,23 +63,54 @@ export function DashboardView({
   });
   const planned = weekly.data?.plannedMinutes ?? 0;
   const completed = weekly.data?.completedMinutes ?? 0;
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const todayGoals = (goals.data ?? []).filter(
+    goal => goal.goalDate === todayKey
+  );
+  const goalsAvailable = Boolean(user && goals.data);
+  const todayPlanned = todayGoals.reduce((sum, goal) => sum + goal.minutes, 0);
+  const todayCompleted = todayGoals
+    .filter(goal => goal.completed)
+    .reduce((sum, goal) => sum + goal.minutes, 0);
+  const todayPercent = todayPlanned
+    ? Math.min(100, Math.round((todayCompleted / todayPlanned) * 100))
+    : 0;
   const weeklyPercent = planned
     ? Math.min(100, Math.round((completed / planned) * 100))
     : 0;
   const attemptRows = attempts.data || [];
+  const attemptsAvailable = Boolean(user && attempts.data);
   const totalQuestions = attemptRows.reduce((sum, item) => sum + item.total, 0);
   const totalCorrect = attemptRows.reduce((sum, item) => sum + item.correct, 0);
   const studyMinutes = attemptRows.reduce((sum, item) => sum + item.minutes, 0);
   const successRate = totalQuestions
     ? (totalCorrect / totalQuestions) * 100
     : 0;
+  const endOfToday = new Date(today);
+  endOfToday.setHours(23, 59, 59, 999);
+  const thirtyDaysAgo = new Date(today);
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  thirtyDaysAgo.setHours(0, 0, 0, 0);
+  const attempts30d = attemptRows.filter(item => {
+    const timestamp = new Date(item.createdAt).getTime();
+    return (
+      timestamp >= thirtyDaysAgo.getTime() && timestamp <= endOfToday.getTime()
+    );
+  });
+  const questions30d = attempts30d.reduce((sum, item) => sum + item.total, 0);
+  const correct30d = attempts30d.reduce((sum, item) => sum + item.correct, 0);
+  const minutes30d = attempts30d.reduce((sum, item) => sum + item.minutes, 0);
+  const successRate30d = questions30d ? (correct30d / questions30d) * 100 : 0;
   const weekStart = new Date(`${startDate}T00:00:00`).getTime();
   const weeklyQuestions = attemptRows
     .filter(item => new Date(item.createdAt).getTime() >= weekStart)
     .reduce((sum, item) => sum + item.total, 0);
-  const streak = gamification.data?.profile?.streakDays ?? 0;
-  const xp = gamification.data?.profile?.xp ?? 0;
-  const level = gamification.data?.profile?.level ?? 1;
+  const modules = track.data?.modules ?? [];
+  const nextModule = modules[0];
+  const recentAchievement = gamification.data?.achievements?.[0];
+  const streak = gamification.data?.profile?.streakDays;
+  const xp = gamification.data?.profile?.xp;
+  const level = gamification.data?.profile?.level;
   const first =
     user?.name?.trim().split(/\s+/)[0] ||
     user?.email?.split("@")[0] ||
@@ -127,30 +159,52 @@ export function DashboardView({
           <div className="route-top">
             <div>
               <span className="route-label">
-                <span /> ROTA PRINCIPAL · TCU
+                <span /> ROTA PRINCIPAL ·{" "}
+                {track.data?.track?.exam || layerMeta[layer].label}
               </span>
-              <h2>Direito Constitucional</h2>
+              <h2>
+                {track.data?.track?.title ||
+                  (track.isLoading
+                    ? "Carregando trilha…"
+                    : "Sua trilha principal")}
+              </h2>
               <p>
-                Organização do Estado <b>·</b> módulo 03 de 12
+                {modules.length
+                  ? `${modules.length} ${modules.length === 1 ? "aula publicada" : "aulas publicadas"}`
+                  : track.isLoading
+                    ? "Buscando conteúdo disponível"
+                    : "Nenhuma aula publicada nesta camada"}
               </p>
             </div>
             <div className="route-percent">
-              68<small>%</small>
+              {modules.length}
+              <small>{modules.length === 1 ? "aula" : "aulas"}</small>
             </div>
           </div>
           <div className="route-line">
-            <Progress value={68} />
-            <span>rota em andamento</span>
+            <span>
+              {nextModule
+                ? `Conteúdo disponível · ${nextModule.title}`
+                : track.isLoading
+                  ? "Carregando conteúdo…"
+                  : "Explore os cursos publicados para esta camada."}
+            </span>
           </div>
           <div className="route-next">
             <div className="route-next-icon">
-              <Play size={14} fill="currentColor" />
+              {nextModule ? (
+                <Play size={14} fill="currentColor" />
+              ) : (
+                <BookOpen size={14} />
+              )}
             </div>
             <div>
-              <small>PRÓXIMA SESSÃO</small>
-              <b>Aula 03 · Organização do Estado</b>
+              <small>
+                {nextModule ? "PRIMEIRA AULA PUBLICADA" : "CATÁLOGO DE CURSOS"}
+              </small>
+              <b>{nextModule?.title || "Ver cursos disponíveis"}</b>
             </div>
-            <button onClick={() => onChange("route")}>
+            <button onClick={() => onChange(nextModule ? "route" : "courses")}>
               <ArrowUpRight size={18} />
             </button>
           </div>
@@ -159,23 +213,36 @@ export function DashboardView({
         </section>
         <aside className="focus-card">
           <div className="focus-head">
-            <span>FOCO DE HOJE</span>
+            <span>METAS DE HOJE</span>
             <Target size={17} />
           </div>
           <div className="focus-number">
-            25<small>min</small>
+            {goalsAvailable ? todayPlanned : "—"}
+            <small>min</small>
           </div>
           <p>
-            de estudo para manter
-            <br />a sua sequência viva.
+            {todayGoals.length
+              ? `${todayGoals.length} ${todayGoals.length === 1 ? "meta planejada" : "metas planejadas"} para hoje.`
+              : !goalsAvailable
+                ? "Entre na sua conta para consultar suas metas."
+                : goals.isLoading
+                  ? "Carregando suas metas de hoje."
+                  : "Ainda não há metas cadastradas para hoje."}
           </p>
-          <Progress value={52} />
+          <Progress value={todayPercent} />
           <div className="focus-foot">
-            <span>13 min feitos</span>
-            <b>12 min faltam</b>
+            <span>
+              {goalsAvailable ? `${todayCompleted} min concluídos` : "—"}
+            </span>
+            <b>
+              {goalsAvailable
+                ? `${Math.max(0, todayPlanned - todayCompleted)} min restantes`
+                : "—"}
+            </b>
           </div>
-          <button className="focus-button" onClick={() => onChange("route")}>
-            Começar agora <ArrowUpRight size={15} />
+          <button className="focus-button" onClick={() => onChange("calendar")}>
+            {todayGoals.length ? "Ver metas" : "Planejar o dia"}{" "}
+            <ArrowUpRight size={15} />
           </button>
         </aside>
       </div>
@@ -185,17 +252,25 @@ export function DashboardView({
             META SEMANAL · {startDate.slice(5).replace("-", "/")} —{" "}
             {endDate.slice(5).replace("-", "/")}
           </span>
-          <h2>{weeklyPercent}% do caminho percorrido.</h2>
+          <h2>
+            {weekly.data
+              ? `${weeklyPercent}% do caminho percorrido.`
+              : "Seu planejamento semanal."}
+          </h2>
           <p>
-            {planned
+            {weekly.data
               ? `${completed} de ${planned} minutos planejados já foram concluídos.`
-              : "Crie metas no calendário para acompanhar seu avanço real."}
+              : user
+                ? "Crie metas no calendário para acompanhar seu avanço real."
+                : "Entre na sua conta para ver seu planejamento semanal."}
           </p>
         </div>
         <div className="weekly-goal-value">
-          <b>{weeklyPercent}%</b>
+          <b>{weekly.data ? `${weeklyPercent}%` : "—"}</b>
           <small>
-            {weekly.data?.completedGoals ?? 0}/{weekly.data?.goalCount ?? 0}{" "}
+            {weekly.data
+              ? `${weekly.data.completedGoals}/${weekly.data.goalCount}`
+              : "—"}{" "}
             metas
           </small>
         </div>
@@ -204,7 +279,9 @@ export function DashboardView({
           <span>
             {planned
               ? `${Math.max(0, planned - completed)} min restantes`
-              : "Nenhuma meta cadastrada"}
+              : weekly.data
+                ? "Nenhuma meta cadastrada"
+                : "Dados indisponíveis"}
           </span>
         </div>
         <button className="paper-button" onClick={() => onChange("calendar")}>
@@ -217,7 +294,11 @@ export function DashboardView({
           <span>
             <b>Consistência</b>
             <small>
-              {streak ? `${streak} dias seguidos` : "comece sua sequência"}
+              {streak === undefined
+                ? "entre para ver seus registros"
+                : streak
+                  ? `${streak} dias seguidos`
+                  : "comece sua sequência"}
             </small>
           </span>
           <strong>{streak ? `${streak}d` : "—"}</strong>
@@ -227,26 +308,35 @@ export function DashboardView({
           <span>
             <b>Aproveitamento</b>
             <small>
-              {totalQuestions
-                ? "nas tentativas salvas"
-                : "aguardando seu primeiro simulado"}
+              {!attemptsAvailable
+                ? "entre para consultar suas tentativas"
+                : totalQuestions
+                  ? "nas tentativas salvas"
+                  : "aguardando seu primeiro simulado"}
             </small>
           </span>
-          <strong>{totalQuestions ? `${successRate.toFixed(1)}%` : "—"}</strong>
+          <strong>
+            {attemptsAvailable && totalQuestions
+              ? `${successRate.toFixed(1)}%`
+              : "—"}
+          </strong>
         </div>
         <div>
           <span className="signal-index">03</span>
           <span>
             <b>Questões</b>
-            <small>nesta semana</small>
+            <small>
+              {attemptsAvailable ? "nesta semana" : "entre para consultar"}
+            </small>
           </span>
-          <strong>+{weeklyQuestions}</strong>
+          <strong>{attemptsAvailable ? `+${weeklyQuestions}` : "—"}</strong>
         </div>
         <div className="signal-note">
           <Sparkles size={15} />
           <span>
-            Seu melhor horário é<br />
-            <b>antes das 11h.</b>
+            Tempo registrado em tentativas
+            <br />
+            <b>{attemptsAvailable ? `${studyMinutes} min` : "—"}</b>
           </span>
         </div>
       </div>
@@ -254,25 +344,40 @@ export function DashboardView({
         <div className="level-badge">
           <Trophy size={18} />
           <span>
-            <small>NÍVEL {String(level).padStart(2, "0")}</small>
-            <b>Rumo à aprovação</b>
+            <small>
+              {level === undefined
+                ? "GAMIFICAÇÃO"
+                : `NÍVEL ${String(level).padStart(2, "0")}`}
+            </small>
+            <b>
+              {level === undefined
+                ? "Entre para ver seu progresso"
+                : "Rumo à aprovação"}
+            </b>
           </span>
         </div>
         <div className="xp-progress">
-          <div>
-            <span>{xp.toLocaleString("pt-BR")} XP</span>
-            <b>de {(level * 500).toLocaleString("pt-BR")} XP</b>
-          </div>
-          <Progress value={Math.min(100, (xp % 500) / 5)} />
+          {xp !== undefined && level !== undefined ? (
+            <>
+              <div>
+                <span>{xp.toLocaleString("pt-BR")} XP</span>
+                <b>de {(level * 500).toLocaleString("pt-BR")} XP</b>
+              </div>
+              <Progress value={Math.min(100, (xp % 500) / 5)} />
+            </>
+          ) : (
+            <span>Dados indisponíveis</span>
+          )}
         </div>
         <div className="achievement">
           <span>✦</span>
           <div>
             <small>CONQUISTA RECENTE</small>
             <b>
-              {streak
-                ? `${streak} dias de consistência`
-                : "Sua primeira conquista começa hoje"}
+              {recentAchievement?.title ||
+                (gamification.data
+                  ? "Nenhuma conquista registrada ainda"
+                  : "Entre para ver suas conquistas")}
             </b>
           </div>
         </div>
@@ -293,32 +398,47 @@ export function DashboardView({
             </button>
           </div>
           <div className="agenda-list">
-            <Agenda
-              time="08:30"
-              title="Direito Constitucional"
-              detail="Organização do Estado · Aula 03"
-              duration="25 min"
-              icon={<BookOpen size={16} />}
-              active
-              onClick={() => onChange("route")}
-            />
-            <Agenda
-              time="10:15"
-              title="Questões de Português"
-              detail="Regência e concordância"
-              duration="15 questões"
-              icon={<CircleHelp size={16} />}
-              done
-              onClick={() => onChange("questions")}
-            />
-            <Agenda
-              time="19:00"
-              title="Simulado semanal"
-              detail="Conhecimentos gerais"
-              duration="40 min"
-              icon={<Timer size={16} />}
-              onClick={() => onChange("mock")}
-            />
+            {todayGoals.map(goal => (
+              <Agenda
+                key={goal.id}
+                kind={
+                  goal.activityType === "aula"
+                    ? "AULA"
+                    : goal.activityType === "questoes"
+                      ? "QUESTÕES"
+                      : "REVISÃO"
+                }
+                title={goal.title}
+                detail={goal.moduleTitle || "Meta de estudo"}
+                duration={`${goal.minutes} min`}
+                icon={
+                  goal.activityType === "aula" ? (
+                    <BookOpen size={16} />
+                  ) : (
+                    <CircleHelp size={16} />
+                  )
+                }
+                done={Boolean(goal.completed)}
+                onClick={() =>
+                  onChange(
+                    goal.activityType === "aula"
+                      ? "route"
+                      : goal.activityType === "questoes"
+                        ? "questions"
+                        : "review"
+                  )
+                }
+              />
+            ))}
+            {!todayGoals.length && (
+              <div className="agenda-empty">
+                {!goalsAvailable
+                  ? "Entre na sua conta para ver sua agenda de hoje."
+                  : goals.isLoading
+                    ? "Carregando suas metas…"
+                    : "Nenhuma meta planejada para hoje. Adicione uma pelo calendário."}
+              </div>
+            )}
           </div>
         </section>
         <section className="paper-section evolution">
@@ -332,29 +452,67 @@ export function DashboardView({
             </button>
           </div>
           <div className="evo-value">
-            <b>{totalQuestions ? `${successRate.toFixed(1)}%` : "—"}</b>
+            <b>{questions30d ? `${successRate30d.toFixed(1)}%` : "—"}</b>
             <span>
               <ArrowUpRight size={13} />{" "}
-              {totalQuestions
-                ? `${studyMinutes} min estudados`
-                : "sem tentativas"}
+              {questions30d
+                ? `${minutes30d} min registrados`
+                : "sem tentativas no período"}
             </span>
             <small>média de acertos</small>
           </div>
-          <div className="bars">
-            {[32, 40, 38, 49, 45, 62, 55, 73, 68, 81, 76, 88].map(
-              (height, i) => (
-                <i
-                  key={i}
-                  style={{ height: `${height}%` }}
-                  className={i === 11 ? "today" : ""}
-                />
-              )
+          <div
+            className="bars"
+            aria-label="Tentativas registradas nos últimos 30 dias"
+          >
+            {attempts30d.length ? (
+              Array.from({ length: 12 }, (_, index) => {
+                const end =
+                  endOfToday.getTime() -
+                  Math.round(((11 - index) * 30 * 86400000) / 12);
+                const start =
+                  endOfToday.getTime() -
+                  Math.round(((12 - index) * 30 * 86400000) / 12);
+                const bucket = attempts30d.filter(item => {
+                  const timestamp = new Date(item.createdAt).getTime();
+                  return timestamp > start && timestamp <= end;
+                });
+                const total = bucket.reduce((sum, item) => sum + item.total, 0);
+                const correct = bucket.reduce(
+                  (sum, item) => sum + item.correct,
+                  0
+                );
+                const height = total ? Math.max(5, (correct / total) * 100) : 0;
+                return (
+                  <i
+                    key={index}
+                    title={
+                      total ? `${correct}/${total} acertos` : "Sem tentativas"
+                    }
+                    style={{ height: `${height}%` }}
+                    className={index === 11 ? "today" : ""}
+                  />
+                );
+              })
+            ) : (
+              <span className="chart-empty">
+                Registre tentativas para ver sua evolução.
+              </span>
             )}
           </div>
           <div className="bar-labels">
-            <span>05 ago</span>
-            <span>Hoje</span>
+            <span>
+              {new Date(today.getTime() - 30 * 86400000).toLocaleDateString(
+                "pt-BR",
+                { day: "2-digit", month: "short" }
+              )}
+            </span>
+            <span>
+              {today.toLocaleDateString("pt-BR", {
+                day: "2-digit",
+                month: "short",
+              })}
+            </span>
           </div>
         </section>
       </div>
