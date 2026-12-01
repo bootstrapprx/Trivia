@@ -29,7 +29,8 @@
   backdrop-filter: none;
 }
 
-.new-shell[data-effect="quick-liquid"].dark-mode .new-header.quick-liquid-header {
+.new-shell[data-effect="quick-liquid"].dark-mode
+  .new-header.quick-liquid-header {
   background: rgba(16, 29, 27, 0.76);
 }
 
@@ -177,7 +178,7 @@
 .courses-section-heading span,
 .course-lessons-heading span,
 .classroom-reading-head > span,
-.classroom-course-card > span {
+.classroom-course-card > .ql-content > span {
   color: #d1745a;
   font-size: 9px;
   font-weight: 800;
@@ -411,7 +412,7 @@
   font-style: normal;
 }
 
-.lesson-list-glass > svg {
+.lesson-list-glass > .ql-content > svg {
   flex: 0 0 auto;
   margin: 6px 0 0 auto;
   color: #9da9a1;
@@ -469,7 +470,7 @@
   background: #d96d52;
 }
 
-.classroom-video-link > div {
+.classroom-video-link > .ql-content > div {
   flex: 1;
 }
 
@@ -635,8 +636,8 @@
   padding: 18px;
 }
 
-.classroom-course-card > b,
-.classroom-practice-card > b {
+.classroom-course-card > .ql-content > b,
+.classroom-practice-card > .ql-content > b {
   color: #344c45;
   font:
     400 19px/1.25 "DM Serif Display",
@@ -644,8 +645,8 @@
     serif;
 }
 
-.dark-mode .classroom-course-card > b,
-.dark-mode .classroom-practice-card > b {
+.dark-mode .classroom-course-card > .ql-content > b,
+.dark-mode .classroom-practice-card > .ql-content > b {
   color: #e8eee8;
 }
 
@@ -723,7 +724,7 @@
   .classroom-video-link {
     flex-wrap: wrap;
   }
-  .classroom-video-link > a {
+  .classroom-video-link > .ql-content > a {
     width: 100%;
     padding-left: 51px;
   }

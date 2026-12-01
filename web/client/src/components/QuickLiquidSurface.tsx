@@ -18,16 +18,12 @@ export function QuickLiquidSurface({
   const { preferences } = useAppearance();
   const surfaceClassName =
     `${preferences.effect === "original" ? "" : "quick-liquid-surface"} ${className}`.trim();
-  const Surface = as;
-
-  if (preferences.effect !== "quick-liquid") {
-    return <Surface className={surfaceClassName}>{children}</Surface>;
-  }
-
   const strength = preferences.intensity / 100;
+
   return (
     <LiquidGlass
       as={as}
+      active={preferences.effect === "quick-liquid"}
       className={surfaceClassName}
       config={{
         material: "thin",
@@ -54,7 +50,7 @@ export function QuickLiquidSurface({
         elevation: strength * 0.18,
         noiseOpacity: 0,
         noiseScale: 0,
-        borderRadius: 16,
+        borderRadius: as === "header" ? 0 : 16,
         respectPreferences: true,
       }}
       liquidPress={interactive ? { scale: 0.992, squish: 0.02 } : false}

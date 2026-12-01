@@ -223,7 +223,6 @@
 
 .new-shell[data-effect="frosted"] .quick-liquid-surface {
   border-color: color-mix(in srgb, var(--portal-border) 72%, white);
-  background-color: color-mix(in srgb, var(--portal-surface) 78%, transparent);
   backdrop-filter: blur(calc(7px + var(--portal-effect-strength, 0.48) * 11px))
     saturate(1.12);
   box-shadow:
@@ -233,10 +232,14 @@
 
 .new-shell.dark-mode[data-effect="frosted"] .quick-liquid-surface {
   border-color: color-mix(in srgb, var(--portal-border) 86%, white 8%);
-  background-color: color-mix(in srgb, var(--portal-surface) 82%, transparent);
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.new-shell[data-effect="frosted"] .new-rail .quick-liquid-rail-layer {
+  border-color: rgba(227, 179, 113, 0.25);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .new-shell[data-effect="aurora"] .quick-liquid-surface {
@@ -245,18 +248,7 @@
     var(--portal-accent) 24%,
     var(--portal-border)
   );
-  background-image: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--portal-accent) 15%, var(--portal-surface)),
-    color-mix(in srgb, var(--portal-highlight) 14%, var(--portal-surface)),
-    color-mix(in srgb, var(--portal-heading) 12%, var(--portal-surface))
-  );
-  background-size: 180% 180%;
   box-shadow: 0 8px 24px rgba(24, 52, 50, 0.08);
-}
-
-.new-shell[data-effect="aurora"][data-motion="on"] .quick-liquid-surface {
-  animation: trivia-aurora-drift 18s ease-in-out infinite alternate;
 }
 
 @keyframes trivia-aurora-drift {
@@ -380,11 +372,6 @@
   }
 }
 
-.new-shell[data-effect="frosted"] .quick-liquid-surface {
-  backdrop-filter: blur(calc(var(--portal-effect-strength, 0.48) * 18px))
-    saturate(1.12);
-}
-
 .new-shell[data-effect="aurora"] .quick-liquid-surface {
   position: relative;
   isolation: isolate;
@@ -409,18 +396,79 @@
   pointer-events: none;
 }
 
+.new-shell[data-effect="aurora"] .new-rail .quick-liquid-rail-layer {
+  border-color: rgba(227, 179, 113, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.new-shell[data-effect="aurora"] .new-rail .quick-liquid-rail-layer::before {
+  background-image: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--portal-accent) 28%, var(--portal-rail)),
+    color-mix(in srgb, var(--portal-highlight) 23%, var(--portal-rail)),
+    color-mix(in srgb, var(--portal-heading) 20%, var(--portal-rail))
+  );
+  opacity: calc(0.04 + var(--portal-effect-strength, 0.48) * 0.16);
+}
+
 .new-shell[data-effect="aurora"][data-motion="on"]
   .quick-liquid-surface::before {
   animation: trivia-aurora-drift 18s ease-in-out infinite alternate;
 }
 
-.new-shell[data-effect="aurora"] .quick-liquid-surface > * {
+.new-shell[data-effect="aurora"] .quick-liquid-surface > .ql-content > * {
   position: relative;
   z-index: 1;
+}
+
+/* Keep the effect component's wrapper invisible to the shell's flex/grid layout. */
+.new-shell .ql-content {
+  display: contents;
+}
+
+.new-shell[data-effect="quick-liquid"] .quick-liquid-surface > .ql-content > * {
+  position: relative;
+  z-index: 10;
+}
+
+.new-shell[data-effect]:not([data-effect="original"])
+  .new-header.quick-liquid-header {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.new-shell .new-header.quick-liquid-header {
+  overflow: visible !important;
+  border-radius: 0 !important;
+}
+
+.new-shell .new-header,
+.new-shell .new-rail,
+.new-shell .quick-liquid-surface {
+  transition:
+    background 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    backdrop-filter 240ms ease,
+    -webkit-backdrop-filter 240ms ease,
+    color 240ms ease;
+}
+
+.new-shell[data-effect="aurora"] .quick-liquid-surface::before {
+  transition: opacity 240ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .new-shell[data-motion="on"] .quick-liquid-surface::before {
     animation: none !important;
+  }
+
+  .new-shell .new-header,
+  .new-shell .new-rail,
+  .new-shell .quick-liquid-surface,
+  .new-shell[data-effect="aurora"] .quick-liquid-surface::before {
+    transition: none !important;
   }
 }
