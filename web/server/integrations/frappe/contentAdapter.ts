@@ -158,36 +158,78 @@ export function normalizeContent(payload: unknown): NormalizedImport {
         string,
         unknown
       >;
-      const prompt = asText(row.prompt || row.question || row.enunciado);
-      const options = asArray(
-        row.options || row.alternatives || row.alternativas
-      )
-        .map(option => asText(option))
-        .filter(Boolean);
+      const prompt = asText(
+        row.prompt || row.question || row.enunciado || row.trivia_prompt
+      );
+      const rawOptions = row.options || row.alternatives || row.alternativas;
+      const options = Array.isArray(rawOptions)
+        ? rawOptions.map(option => asText(option)).filter(Boolean)
+        : rawOptions && typeof rawOptions === "object"
+          ? Object.values(rawOptions as Record<string, unknown>)
+              .map(option => asText(option))
+              .filter(Boolean)
+          : Array.from({ length: 10 }, (_, index) =>
+              asText(row[`option_${index + 1}`])
+            ).filter(Boolean);
       if (!prompt || options.length < 2) return null;
+      const correctOptionIndex = Array.from(
+        { length: 10 },
+        (_, index) => index + 1
+      ).findIndex(
+        index =>
+          row[`is_correct_${index}`] === true ||
+          row[`is_correct_${index}`] === 1 ||
+          row[`is_correct_${index}`] === "1"
+      );
+      const rawAnswer =
+        row.answerIndex ??
+        row.correctIndex ??
+        row.trivia_answer_index ??
+        row.trivia_correct_index;
+      const parsedAnswer =
+        rawAnswer === undefined ? correctOptionIndex : Number(rawAnswer);
+      const rawExplanations = Array.from({ length: 10 }, (_, index) =>
+        asText(row[`explanation_${index + 1}`])
+      ).filter(Boolean);
+      const explanation =
+        asText(
+          row.explanation || row.justification || row.trivia_explanation
+        ) || rawExplanations.join(" ");
       return {
-        board: asText(row.board || row.banca, "Importada"),
+        board: asText(row.board || row.banca || row.trivia_board, "Importada"),
         subject: asText(
-          row.subject || row.discipline || row.disciplina,
+          row.subject || row.discipline || row.disciplina || row.trivia_subject,
           "Conhecimentos gerais"
         ),
-        topic: asText(row.topic || row.assunto, "Conteúdo importado"),
-        difficulty: difficulty(row.difficulty || row.nivel),
+        topic: asText(
+          row.topic || row.assunto || row.trivia_topic,
+          "Conteúdo importado"
+        ),
+        difficulty: difficulty(
+          row.difficulty || row.nivel || row.trivia_difficulty
+        ),
         prompt,
         options,
         answerIndex: Math.max(
           0,
           Math.min(
             options.length - 1,
-            Number(row.answerIndex ?? row.correctIndex ?? 0)
+            Number.isFinite(parsedAnswer) && parsedAnswer >= 0
+              ? parsedAnswer
+              : 0
           )
         ),
         explanation: asText(
-          row.explanation || row.justification,
+          explanation,
           "Revise o conteúdo relacionado a esta questão."
         ),
-        source: asText(row.source) || undefined,
-        sourceId: asText(row.sourceId || row.id) || undefined,
+        source:
+          asText(
+            row.source || row.trivia_source || row.license || row.trivia_license
+          ) || undefined,
+        sourceId:
+          asText(row.sourceId || row.trivia_source_id || row.name || row.id) ||
+          undefined,
       };
     })
     .filter(Boolean) as NormalizedImport["questions"];

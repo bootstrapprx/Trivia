@@ -51,6 +51,57 @@ describe("content adapter", () => {
     expect(result.questions[0].difficulty).toBe("Avançada");
     expect(result.questions[0].answerIndex).toBe(1);
   });
+  it("normalizes Frappe LMS option fields and Trivia metadata", () => {
+    const result = normalizeContent({
+      questions: [
+        {
+          name: "LMS-Q-9",
+          trivia_board: "FGV",
+          trivia_subject: "Direito Administrativo",
+          trivia_topic: "Atos administrativos",
+          trivia_difficulty: "intermediária",
+          trivia_prompt: "Qual alternativa está correta?",
+          option_1: "Alternativa A",
+          option_2: "Alternativa B",
+          option_3: "Alternativa C",
+          is_correct_1: 0,
+          is_correct_2: 1,
+          is_correct_3: 0,
+          explanation_1: "A não.",
+          explanation_2: "B é correta porque atende à regra.",
+          explanation_3: "C não.",
+          trivia_license: "CC BY-SA",
+        },
+      ],
+    });
+    expect(result.questions[0]).toMatchObject({
+      board: "FGV",
+      subject: "Direito Administrativo",
+      topic: "Atos administrativos",
+      difficulty: "Intermediária",
+      options: ["Alternativa A", "Alternativa B", "Alternativa C"],
+      answerIndex: 1,
+      explanation: "A não. B é correta porque atende à regra. C não.",
+      source: "CC BY-SA",
+      sourceId: "LMS-Q-9",
+    });
+  });
+  it("accepts object-shaped options while retaining a zero-based answer index", () => {
+    const result = normalizeContent({
+      questions: [
+        {
+          question: "Escolha",
+          options: { a: "Primeira", b: "Segunda" },
+          answerIndex: 1,
+          explanation: "Explicação.",
+          source: "Catálogo aberto",
+        },
+      ],
+    });
+    expect(result.questions[0].options).toEqual(["Primeira", "Segunda"]);
+    expect(result.questions[0].answerIndex).toBe(1);
+    expect(result.questions[0].source).toBe("Catálogo aberto");
+  });
   it("does not invent a duration when the lesson source omits one", () => {
     const result = normalizeContent({
       tracks: [

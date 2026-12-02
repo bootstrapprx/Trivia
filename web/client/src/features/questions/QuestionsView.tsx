@@ -35,8 +35,23 @@ export function QuestionsView({
 }) {
   const { user } = useAuth();
   const isProfessor = user?.role === "professor" || user?.role === "admin";
-  const query = trpc.content.questions.useQuery({});
+  const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [board, setBoard] = useState("Todas");
+  const [subject, setSubject] = useState("Todas");
+  const [difficulty, setDifficulty] = useState("Todas");
+  const catalogQuery = trpc.content.questions.useQuery({});
   const subjectsQuery = trpc.materials.subjects.useQuery();
+  const selectedSubjectId = subjectsQuery.data?.find(
+    item => item.name === subject
+  )?.id;
+  const query = trpc.content.questions.useQuery({
+    ...(board !== "Todas" ? { board } : {}),
+    ...(selectedSubjectId ? { subjectId: selectedSubjectId } : {}),
+    ...(difficulty !== "Todas"
+      ? { difficulty: difficulty as "Básica" | "Intermediária" | "Avançada" }
+      : {}),
+  });
   const review = trpc.review.add.useMutation();
   const recordAnswer = trpc.attempts.record.useMutation();
   const list = (query.data || [])
@@ -70,15 +85,12 @@ export function QuestionsView({
   const pinComment = trpc.professor.pinComment.useMutation({
     onSuccess: () => commentsQuery.refetch(),
   });
-  const [board, setBoard] = useState("Todas");
-  const [subject, setSubject] = useState("Todas");
-  const [difficulty, setDifficulty] = useState("Todas");
-  const filteredList = list.filter(
-    (item: any) =>
-      (board === "Todas" || item.board === board) &&
-      (subject === "Todas" || item.subject === subject) &&
-      (difficulty === "Todas" || item.difficulty === difficulty)
+  const filteredList = list.filter((item: any) =>
+    `${item.prompt} ${item.topic} ${item.subject} ${item.board}`
+      .toLocaleLowerCase()
+      .includes(search.trim().toLocaleLowerCase())
   );
+  const pageList = filteredList.slice(0, visibleCount);
   const commentsQuery = trpc.comments.list.useQuery(
     { questionId: Number(filteredList[selected]?.id || 0) },
     { enabled: Boolean(filteredList[selected]?.id) }
@@ -141,24 +153,40 @@ export function QuestionsView({
       />
       <div className="advanced-filters">
         <span>FILTRAR POR</span>
+        <input
+          type="search"
+          value={search}
+          onChange={e => {
+            setSearch(e.target.value);
+            setSelected(0);
+            setVisibleCount(20);
+          }}
+          placeholder="Buscar enunciado, assunto ou banca..."
+          aria-label="Buscar questões"
+        />
         <select
           value={board}
           onChange={e => {
             setBoard(e.target.value);
             setSelected(0);
+            setVisibleCount(20);
           }}
         >
           <option>Todas</option>
-          <option>CEBRASPE</option>
-          <option>FGV</option>
-          <option>FCC</option>
-          <option>VUNESP</option>
+          {Array.from(
+            new Set((catalogQuery.data || []).map(item => item.board))
+          )
+            .sort()
+            .map(value => (
+              <option key={value}>{value}</option>
+            ))}
         </select>
         <select
           value={subject}
           onChange={e => {
             setSubject(e.target.value);
             setSelected(0);
+            setVisibleCount(20);
           }}
         >
           <option>Todas</option>
@@ -171,12 +199,17 @@ export function QuestionsView({
           onChange={e => {
             setDifficulty(e.target.value);
             setSelected(0);
+            setVisibleCount(20);
           }}
         >
           <option>Todas</option>
-          <option>Básica</option>
-          <option>Intermediária</option>
-          <option>Avançada</option>
+          {Array.from(
+            new Set((catalogQuery.data || []).map(item => item.difficulty))
+          )
+            .sort()
+            .map(value => (
+              <option key={value}>{value}</option>
+            ))}
         </select>
       </div>
       <div className="questions-layout">
@@ -187,7 +220,7 @@ export function QuestionsView({
                 <b>{filteredList.length}</b>
                 <span>questões neste filtro</span>
               </div>
-              {filteredList.map((item: any, i: number) => (
+              {pageList.map((item: any, i: number) => (
                 <button
                   key={item.id}
                   className={i === selected ? "selected" : ""}
@@ -323,6 +356,15 @@ export function QuestionsView({
                   </button>
                 </div>
               </div>
+              {filteredList.length > visibleCount && (
+                <Button
+                  variant="outline"
+                  onClick={() => setVisibleCount(count => count + 20)}
+                >
+                  Carregar mais questões ({filteredList.length - visibleCount}{" "}
+                  restantes)
+                </Button>
+              )}
             </section>
           </>
         ) : (

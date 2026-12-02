@@ -8,13 +8,25 @@ import {
 } from "../../../drizzle/schema";
 import { getDb } from "../../_core/db";
 
-export async function listQuestions(subjectId?: number): Promise<Question[]> {
+export async function listQuestions(
+  filters: {
+    subjectId?: number;
+    board?: string;
+    difficulty?: "Básica" | "Intermediária" | "Avançada";
+  } = {}
+): Promise<Question[]> {
   const db = await getDb();
   if (!db) return [];
+  const conditions = [];
+  if (filters.subjectId)
+    conditions.push(eq(questions.subjectId, filters.subjectId));
+  if (filters.board) conditions.push(eq(questions.board, filters.board));
+  if (filters.difficulty)
+    conditions.push(eq(questions.difficulty, filters.difficulty));
   const query = db.select().from(questions);
-  return subjectId
-    ? query.where(eq(questions.subjectId, subjectId)).orderBy(asc(questions.id))
-    : query.orderBy(asc(questions.id));
+  return (conditions.length ? query.where(and(...conditions)) : query).orderBy(
+    asc(questions.id)
+  );
 }
 
 export async function generateExamQuestions(
