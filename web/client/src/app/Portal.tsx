@@ -28,6 +28,7 @@ import { ProfileView } from "@/features/profile/ProfileView";
 import { AdaptivePlanView } from "@/features/plan/AdaptivePlanView";
 import { ProfessorDashboardView } from "@/features/professor/ProfessorDashboardView";
 import { QuestionsView } from "@/features/questions/QuestionsView";
+import { RandomQuestionsView } from "@/features/random-questions/RandomQuestionsView";
 import { ReviewView } from "@/features/review/ReviewView";
 import { RouteView } from "@/features/route/RouteView";
 import { StatsView } from "@/features/stats/StatsView";
@@ -198,6 +199,7 @@ export function Portal({
         {active === "questions" && (
           <QuestionsView onChange={handleViewChange} layer={layer} />
         )}
+        {active === "randomQuestions" && <RandomQuestionsView layer={layer} />}
         {active === "mock" && (
           <MockExamsView
             layer={layer}

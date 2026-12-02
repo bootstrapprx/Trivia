@@ -36,6 +36,7 @@ export const VIEW_ROUTES: Record<View, string> = {
   route: "/rota",
   courses: "/cursos",
   questions: "/questoes",
+  randomQuestions: "/questoes-aleatorias",
   mock: "/simulados",
   generator: "/montar-simulado",
   review: "/revisar",
@@ -92,6 +93,12 @@ export const NAV_GROUPS: NavGroup[] = [
         path: VIEW_ROUTES.questions,
         label: "Questões",
         icon: CircleHelp,
+      },
+      {
+        id: "randomQuestions",
+        path: VIEW_ROUTES.randomQuestions,
+        label: "Perguntas aleatórias",
+        icon: Sparkles,
       },
       { id: "mock", path: VIEW_ROUTES.mock, label: "Simulados", icon: Timer },
       {

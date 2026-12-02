@@ -8,6 +8,7 @@
     { "path": "/cursos/:courseId", "title": "Detalhes do curso" },
     { "path": "/aulas/:moduleId", "title": "Sala de aula" },
     { "path": "/questoes", "title": "Questões" },
+    { "path": "/questoes-aleatorias", "title": "Perguntas aleatórias" },
     { "path": "/simulados", "title": "Simulados" },
     { "path": "/montar-simulado", "title": "Montar simulado" },
     { "path": "/revisar", "title": "Revisar" },

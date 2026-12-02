@@ -3,6 +3,7 @@ export type View =
   | "route"
   | "courses"
   | "questions"
+  | "randomQuestions"
   | "mock"
   | "review"
   | "tutor"
