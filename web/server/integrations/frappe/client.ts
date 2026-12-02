@@ -41,6 +41,50 @@ type FrappeLesson = {
   youtube?: string;
   quiz_id?: string;
 };
+type FrappeQuestion = {
+  name: string;
+  question?: string;
+  type?: string;
+  option_1?: string;
+  option_2?: string;
+  option_3?: string;
+  option_4?: string;
+  option_5?: string;
+  option_6?: string;
+  option_7?: string;
+  option_8?: string;
+  option_9?: string;
+  option_10?: string;
+  is_correct_1?: number | boolean | string;
+  is_correct_2?: number | boolean | string;
+  is_correct_3?: number | boolean | string;
+  is_correct_4?: number | boolean | string;
+  is_correct_5?: number | boolean | string;
+  is_correct_6?: number | boolean | string;
+  is_correct_7?: number | boolean | string;
+  is_correct_8?: number | boolean | string;
+  is_correct_9?: number | boolean | string;
+  is_correct_10?: number | boolean | string;
+  explanation_1?: string;
+  explanation_2?: string;
+  explanation_3?: string;
+  explanation_4?: string;
+  explanation_5?: string;
+  explanation_6?: string;
+  explanation_7?: string;
+  explanation_8?: string;
+  explanation_9?: string;
+  explanation_10?: string;
+};
+
+const questionFields = [
+  "name",
+  "question",
+  "type",
+  ...Array.from({ length: 10 }, (_, index) => `option_${index + 1}`),
+  ...Array.from({ length: 10 }, (_, index) => `is_correct_${index + 1}`),
+  ...Array.from({ length: 10 }, (_, index) => `explanation_${index + 1}`),
+];
 
 function baseUrl() {
   return ENV.frappeLmsBaseUrl.replace(/\/$/, "");
@@ -119,12 +163,13 @@ async function getResource<T>(doctype: string, name: string) {
 async function listResource<T>(
   doctype: string,
   fields: string[],
-  filters: unknown[] = []
+  filters: unknown[] = [],
+  limit = 100
 ) {
   return frappeGet<T[]>(`/api/resource/${encodeURIComponent(doctype)}`, {
     fields: JSON.stringify(fields),
     filters: JSON.stringify(filters),
-    limit_page_length: "100",
+    limit_page_length: String(Math.max(1, Math.min(limit, 5000))),
   });
 }
 
@@ -209,7 +254,64 @@ export async function fetchTriviaFromFrappe(
       modules,
     });
   }
-  return { subjects, tracks, questions: [] };
+
+  const questionRows = await listResource<FrappeQuestion>(
+    "LMS Question",
+    questionFields,
+    [["type", "=", "Choices"]],
+    maxQuestions
+  );
+  const questions = questionRows.map(row => {
+      const options: string[] = [];
+      const correctAnswerIndices: number[] = [];
+      const explanations: string[] = [];
+      for (let index = 1; index <= 10; index += 1) {
+        const option = row[`option_${index}` as keyof FrappeQuestion];
+        if (typeof option !== "string" || !option.trim()) continue;
+        const zeroBasedIndex = options.length;
+        options.push(option);
+        const correct = row[
+          `is_correct_${index}` as keyof FrappeQuestion
+        ];
+        if (correct === true || correct === 1 || correct === "1") {
+          correctAnswerIndices.push(zeroBasedIndex);
+        }
+        const explanation = row[
+          `explanation_${index}` as keyof FrappeQuestion
+        ];
+        if (typeof explanation === "string" && explanation.trim()) {
+          explanations.push(explanation);
+        }
+      }
+      if (!row.question?.trim() || options.length < 2 || !correctAnswerIndices.length) {
+        return null;
+      }
+      const rawDifficulty = String(
+        row.trivia_editorial_difficulty || row.trivia_ai_difficulty_label || ""
+      ).toLowerCase();
+      const difficulty = rawDifficulty.includes("avan")
+        ? ("Avançada" as const)
+        : rawDifficulty.includes("inter") || rawDifficulty.includes("med")
+          ? ("Intermediária" as const)
+          : ("Básica" as const);
+      return {
+        board: row.trivia_banca?.trim() || "Concurso público",
+        subject: row.trivia_materia?.trim() || "Conhecimentos gerais",
+        topic: row.trivia_assunto?.trim() || "Conteúdo geral",
+        difficulty,
+        prompt: row.question,
+        options,
+        answerIndex: correctAnswerIndices[0],
+        explanation:
+          row.trivia_general_explanation?.trim() ||
+          explanations.join(" ") ||
+          "Revise o conteúdo relacionado a esta questão.",
+        source: "frappe-lms",
+        sourceId: row.name,
+      };
+    })
+    .filter((question): question is NonNullable<typeof question> => question !== null);
+  return { subjects, tracks, questions };
 }
 
 export async function previewTriviaFromFrappe(

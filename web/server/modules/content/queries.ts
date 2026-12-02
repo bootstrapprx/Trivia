@@ -245,34 +245,31 @@ export async function importEducationalContent(content: NormalizedImport) {
               .limit(1)
           )[0]
         : undefined;
+    const questionValues = {
+      board: question.board,
+      subjectId,
+      topic: question.topic,
+      difficulty: question.difficulty,
+      prompt: question.prompt,
+      options: JSON.stringify(question.options),
+      answerIndex: question.answerIndex,
+      explanation: question.explanation,
+      source: question.source || null,
+      sourceId: question.sourceId || null,
+    };
     if (existing) {
       await db
         .update(questions)
-        .set({
-          board: question.board,
-          subjectId,
-          topic: question.topic,
-          difficulty: question.difficulty,
-          prompt: question.prompt,
-          options: JSON.stringify(question.options),
-          answerIndex: question.answerIndex,
-          explanation: question.explanation,
-        })
+        .set(questionValues)
         .where(eq(questions.id, existing.id));
     } else {
-      await db.insert(questions).values({
-        board: question.board,
-        subjectId,
-        topic: question.topic,
-        difficulty: question.difficulty,
-        prompt: question.prompt,
-        options: JSON.stringify(question.options),
-        answerIndex: question.answerIndex,
-        explanation: question.explanation,
-        source: question.source || null,
-        sourceId: question.sourceId || null,
-      });
-      questionsCreated += 1;
+      // Unique (source, sourceId) plus this upsert closes the check-then-insert race
+      // when push and pull run at the same time.
+      const result = await db
+        .insert(questions)
+        .values(questionValues)
+        .onDuplicateKeyUpdate({ set: questionValues });
+      if (Number(result[0]?.affectedRows) === 1) questionsCreated += 1;
     }
   }
 

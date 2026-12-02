@@ -141,6 +141,13 @@
       "when": 1796079521879,
       "tag": "0019_module_lesson_content",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1796242350171,
+      "tag": "0020_slimy_zeigeist",
+      "breakpoints": true
     }
   ]
 }
