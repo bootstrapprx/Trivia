@@ -75,6 +75,12 @@ type FrappeQuestion = {
   explanation_8?: string;
   explanation_9?: string;
   explanation_10?: string;
+  trivia_banca?: string;
+  trivia_materia?: string;
+  trivia_assunto?: string;
+  trivia_editorial_difficulty?: string;
+  trivia_ai_difficulty_label?: string;
+  trivia_general_explanation?: string;
 };
 
 const questionFields = [
