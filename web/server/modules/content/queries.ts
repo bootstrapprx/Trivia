@@ -351,9 +351,61 @@ const lessonAllowedTags = [
   "td",
 ];
 
+function renderEditorList(items: unknown, tag: "ol" | "ul", depth = 0): string {
+  if (!Array.isArray(items) || !items.length || depth >= 12) return "";
+
+  const entries = items.map(item => {
+    if (typeof item === "string") return `<li>${item}</li>`;
+    if (typeof item?.content !== "string") return "";
+    return `<li>${item.content}${renderEditorList(item.items, tag, depth + 1)}</li>`;
+  });
+  return `<${tag}>${entries.join("")}</${tag}>`;
+}
+
+function renderEditorLesson(content: string) {
+  if (!content.trimStart().startsWith("{")) return content;
+
+  let lesson: { blocks?: unknown };
+  try {
+    lesson = JSON.parse(content);
+  } catch {
+    return content;
+  }
+  if (!Array.isArray(lesson?.blocks)) return content;
+
+  // shortcut: render the block types in the LMS catalog, extend when it gains new types.
+  return lesson.blocks
+    .map(block => {
+      const { text, level, style, items, code } = block?.data ?? {};
+      switch (block?.type) {
+        case "header": {
+          if (typeof text !== "string") return "";
+          const heading =
+            Number.isInteger(level) && level >= 1 && level <= 6 ? level : 2;
+          return `<h${heading}>${text}</h${heading}>`;
+        }
+        case "paragraph":
+          return typeof text === "string" ? `<p>${text}</p>` : "";
+        case "list":
+          return renderEditorList(items, style === "ordered" ? "ol" : "ul");
+        case "codeBox": {
+          if (typeof code !== "string") return "";
+          const escaped = code
+            .replace(/&(?!amp;|lt;|gt;|quot;|#39;)/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+          return `<pre><code>${escaped}</code></pre>`;
+        }
+        default:
+          return "";
+      }
+    })
+    .join("");
+}
+
 export function sanitizeLessonContent(content: string | null | undefined) {
   if (!content) return "";
-  return sanitizeHtml(content, {
+  return sanitizeHtml(renderEditorLesson(content), {
     allowedTags: lessonAllowedTags,
     allowedAttributes: {
       a: ["href", "name", "target", "rel"],
