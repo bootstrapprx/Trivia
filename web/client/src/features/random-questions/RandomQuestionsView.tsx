@@ -3,6 +3,8 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { type LearningLayer } from "@/app/types";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { readLocalRecord, saveLocalRecord, scoreAnswer, type RoundSummary } from "./protected-round";
 import { AlertTriangle, Check, Dices, LockKeyhole, Shield, ShieldOff } from "lucide-react";
 import "./random-questions.css";
 
@@ -47,7 +49,17 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
   const [protectedMode, setProtectedMode] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [status, setStatus] = useState<Record<number, "pending" | "saved" | "error">>({});
-  const [assists, setAssists] = useState({ eliminate: false, hint: false, postpone: false, skip: false });
+  const [assists, setAssists] = useState({ eliminate: false, hint: false, postpone: false, skip: false, extraTime: false, freeze: false });
+  const [timedRound, setTimedRound] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(300);
+  const [score, setScore] = useState(0);
+  const [summary, setSummary] = useState<RoundSummary | null>(null);
+  const { user } = useAuth();
+  const [localRecord, setLocalRecord] = useState(() => readLocalRecord(null));
+  const freezeNext = useRef(false);
+  const finished = useRef(false);
+  const skippedCount = useRef(0);
+  const roundStartedAt = useRef(Date.now());
   const [eliminated, setEliminated] = useState<Record<number, number[]>>({});
   const [hints, setHints] = useState<Record<number, string>>({});
   const startedAt = useRef(Date.now());
@@ -74,7 +86,14 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
       setAnswers({});
       setStatus({});
       submitted.current.clear();
-      setAssists({ eliminate: false, hint: false, postpone: false, skip: false });
+      setAssists({ eliminate: false, hint: false, postpone: false, skip: false, extraTime: false, freeze: false });
+    finished.current = false;
+    setSummary(null);
+    setScore(0);
+    setSecondsLeft(300);
+    freezeNext.current = false;
+    skippedCount.current = 0;
+    roundStartedAt.current = Date.now();
       setEliminated({});
       setHints({});
     }
@@ -82,6 +101,7 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.data]);
 
+  useEffect(() => { setLocalRecord(readLocalRecord(user?.id)); }, [user?.id]);
   const questionById = new Map(questions.map(question => [question.id, question]));
   const question = questionById.get(order[position]);
   const subjectName = question
@@ -89,12 +109,29 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
     : "";
   const selectedAnswer = question ? answers[question.id] : undefined;
 
+  useEffect(() => {
+    if (!protectedMode || !timedRound || !question || finished.current) return;
+    const timer = window.setInterval(() => setSecondsLeft(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [protectedMode, timedRound, question, summary, answers, score]);
+
+
+  const finishRound = () => {
+    if (finished.current) return;
+    finished.current = true;
+    const answered = Object.keys(answers).length;
+    const correct = Object.entries(answers).reduce((n, [id, choice]) => n + (questionById.get(Number(id))?.answer === choice ? 1 : 0), 0);
+    const result: RoundSummary = { answered, correct, incorrect: answered - correct, skipped: Math.max(0, order.length - answered), durationSeconds: Math.max(0, Math.floor((Date.now() - roundStartedAt.current) / 1000)), score };
+    result.skipped = skippedCount.current + Math.max(0, questions.length - answered - skippedCount.current);
+    setSummary(result); setLocalRecord(saveLocalRecord(user?.id, result));
+  };
+  useEffect(() => { if (protectedMode && timedRound && secondsLeft === 0 && !finished.current) finishRound(); }, [secondsLeft, protectedMode, timedRound]);
   const answer = (choice: number) => {
     if (!question || selectedAnswer !== undefined || submitted.current.has(question.id)) return;
     submitted.current.add(question.id);
     // Local-only state is the entire protected-mode behavior: never invoke a mutation.
     setAnswers(previous => ({ ...previous, [question.id]: choice }));
-    if (protectedMode) return;
+    if (protectedMode) { setScore(value => scoreAnswer(value, choice === question.answer, freezeNext.current)); freezeNext.current = false; return; }
     setStatus(previous => ({ ...previous, [question.id]: "pending" }));
     const correct = choice === question.answer;
     const minutes = Math.max(0, Math.floor((Date.now() - startedAt.current) / 60_000));
@@ -121,18 +158,28 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
     setAnswers({});
     setStatus({});
     submitted.current.clear();
-    setAssists({ eliminate: false, hint: false, postpone: false, skip: false });
+    setAssists({ eliminate: false, hint: false, postpone: false, skip: false, extraTime: false, freeze: false });
+    finished.current = false;
+    setSummary(null);
+    setScore(0);
+    setSecondsLeft(300);
+    freezeNext.current = false;
+    skippedCount.current = 0;
+    roundStartedAt.current = Date.now();
     setEliminated({});
     setHints({});
     startedAt.current = Date.now();
   };
 
   const next = () => {
-    if (!order.length || position >= order.length - 1) return;
+    if (!order.length) return;
+    if (position >= order.length - 1) { if (protectedMode) finishRound(); return; }
     setPosition(value => value + 1);
     startedAt.current = Date.now();
   };
 
+  const useExtraTime = () => { if (!protectedMode || !timedRound || assists.extraTime || !question) return; setSecondsLeft(value => value + 60); setAssists(value => ({ ...value, extraTime: true })); };
+  const useFreeze = () => { if (!protectedMode || assists.freeze || !question) return; freezeNext.current = true; setAssists(value => ({ ...value, freeze: true })); };
   const useEliminate = () => {
     if (!protectedMode || !question || assists.eliminate) return;
     const wrong = shuffled(question.options.map((_, index) => index).filter(index => index !== question.answer)).slice(0, 2);
@@ -161,6 +208,7 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
 
   const skip = () => {
     if (!protectedMode || !question || assists.skip || selectedAnswer !== undefined) return;
+    skippedCount.current += 1;
     setOrder(previous => [...previous.slice(0, position), ...previous.slice(position + 1)]);
     setAssists(previous => ({ ...previous, skip: true }));
     startedAt.current = Date.now();
@@ -182,6 +230,7 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
           <b>Modo protegido</b>
         </label>
       </section>
+      {protectedMode && <section className="rq-timer-controls"><label><input type="checkbox" checked={timedRound} onChange={event => { setTimedRound(event.target.checked); setSecondsLeft(300); }} /> Rodada com tempo (5 minutos)</label>{timedRound && question && <strong role="timer">Tempo restante: {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</strong>}<span>Pontuação: {score}</span></section>}
       <div className="rq-toolbar">
         <span>{questions.length ? (question ? `${position + 1} de ${order.length} nesta rodada` : "Rodada concluída") : "Banco de questões"}</span>
         <Button variant="outline" onClick={reshuffle} disabled={!questions.length}><Dices size={16} /> Embaralhar e recomeçar</Button>
@@ -191,14 +240,17 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
       {query.isError ? <div className="rq-state rq-error" role="alert">Não foi possível carregar as questões. Tente novamente. <Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div> : null}
       {!query.isLoading && !query.isError && questions.length === 0 ? <div className="rq-state">Nenhuma questão com alternativas válidas está disponível no banco.</div> : null}
       {protectedMode && order.length > 0 && <section className="rq-assists" aria-label="Ajudas desta rodada">
-        <div><strong>Ajudas desta rodada</strong><span>Disponíveis apenas no modo protegido · uma utilização de cada por rodada</span></div>
+        <div><strong>Ajudas desta rodada</strong><span>Disponíveis apenas no modo protegido · uma utilização de cada por rodada. Congelar pontuação faz a próxima resposta não alterar o placar</span></div>
         <div className="rq-assist-buttons">
+          <Button variant="outline" onClick={useExtraTime} disabled={!question || !timedRound || assists.extraTime}>+60 segundos · {assists.extraTime ? "0" : "1"}</Button>
+          <Button variant="outline" onClick={useFreeze} disabled={!question || assists.freeze}>Congelar pontuação da próxima resposta · {assists.freeze ? "0" : "1"}</Button>
           <Button variant="outline" onClick={useEliminate} disabled={!question || assists.eliminate || selectedAnswer !== undefined}>Eliminar 2 erradas · {assists.eliminate ? "0" : "1"}</Button>
           <Button variant="outline" onClick={useHint} disabled={!question || assists.hint || selectedAnswer !== undefined}>Pista extra · {assists.hint ? "0" : "1"}</Button>
           <Button variant="outline" onClick={postpone} disabled={!question || assists.postpone || selectedAnswer !== undefined || position >= order.length - 1}>Pular por enquanto · {assists.postpone ? "0" : "1"}</Button>
         </div>
       </section>}
-      {question && (
+      {protectedMode && summary && <section className="rq-state rq-complete" aria-live="polite"><strong>Resumo da rodada</strong><p>Respondidas {summary.answered} · corretas {summary.correct} · incorretas {summary.incorrect} · puladas {summary.skipped}</p><p>Duração {Math.floor(summary.durationSeconds / 60)}:{String(summary.durationSeconds % 60).padStart(2, "0")} · pontuação {summary.score}</p><p>Recorde local de perguntas aleatórias: melhor pontuação {localRecord.bestScore}, melhores acertos {localRecord.bestCorrect}, rodadas {localRecord.rounds}. Guardado apenas neste navegador/dispositivo (convidado isolado); não é um ranking global.</p><Button onClick={reshuffle}><Dices size={16} /> Iniciar nova rodada protegida</Button></section>}
+      {question && !summary && (
         <article className="rq-card" aria-labelledby="rq-question-title">
           <div className="rq-meta"><span>{subjectName}</span><span>{question.board || "Banco"} · {question.difficulty}</span></div>
           <small className="rq-topic">{question.topic || "Questão"}</small>
@@ -219,10 +271,10 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
             {protectedMode ? <p className="rq-local"><LockKeyhole size={14} /> Resposta somente local; nada foi registrado.</p> : status[question.id] === "pending" ? <p>Salvando seu desempenho…</p> : status[question.id] === "saved" ? <p>Resposta registrada no seu histórico de desempenho.</p> : status[question.id] === "error" ? <p role="alert">Não foi possível salvar o desempenho. Tente novamente mais tarde.</p> : null}
           </div>}
           {hints[question.id] && <p className="rq-hint" role="status">{hints[question.id]}</p>}
-          <footer className="rq-footer"><span>{selectedAnswer === undefined ? "Escolha uma alternativa para ver a resposta e explicação." : "Resposta concluída"}</span><div className="rq-footer-actions">{protectedMode && selectedAnswer === undefined && <Button variant="outline" onClick={skip} disabled={assists.skip}>Pular · {assists.skip ? "0" : "1"}</Button>}<Button onClick={next} disabled={selectedAnswer === undefined || position >= order.length - 1}>{position === order.length - 1 ? "Fim da rodada" : "Próxima pergunta"} <Dices size={15} /></Button></div></footer>
+          <footer className="rq-footer"><span>{selectedAnswer === undefined ? "Escolha uma alternativa para ver a resposta e explicação." : "Resposta concluída"}</span><div className="rq-footer-actions">{protectedMode && selectedAnswer === undefined && <Button variant="outline" onClick={skip} disabled={assists.skip}>Pular · {assists.skip ? "0" : "1"}</Button>}<Button onClick={next} disabled={selectedAnswer === undefined}>{position === order.length - 1 ? "Fim da rodada" : "Próxima pergunta"} <Dices size={15} /></Button></div></footer>
         </article>
       )}
-      {!query.isLoading && !query.isError && questions.length > 0 && !question && <section className="rq-state rq-complete" role="status"><strong>Rodada concluída.</strong><p>{Object.keys(answers).length} questões respondidas nesta rodada. As ajudas são locais e serão renovadas ao iniciar outra rodada.</p><Button onClick={reshuffle}><Dices size={16} /> Iniciar nova rodada</Button></section>}
+      {!query.isLoading && !query.isError && questions.length > 0 && !question && !summary && <section className="rq-state rq-complete" role="status"><strong>Rodada concluída.</strong><p>{Object.keys(answers).length} questões respondidas nesta rodada. As ajudas são locais e serão renovadas ao iniciar outra rodada.</p><Button onClick={reshuffle}><Dices size={16} /> Iniciar nova rodada</Button></section>}
       <p className="rq-footnote">{protectedMode ? <><ShieldOff size={14} /> Modo protegido impede alterações no histórico e no progresso. Desativá-lo afeta apenas as respostas futuras.</> : <><AlertTriangle size={14} /> Modo normal está ativo por padrão: as respostas são acompanhadas.</>}</p>
     </div>
   );
