@@ -27,7 +27,7 @@ export const contentRouter = router({
         })
         .optional()
     )
-    .query(({ input }) => listQuestions(input)),
+    .query(({ ctx, input }) => (ctx.user ? listQuestions(input) : [])),
   primaryTrack: publicProcedure
     .input(
       z

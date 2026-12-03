@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appRouter } from "../../routers";
 import { resolveTriviaRoleFromFrappeRoles } from "../../_core/lmsAuth";
 import type { TrpcContext } from "../../_core/context";
+import * as questionQueries from "../questions/queries";
 
 function makeCtx(role: "user" | "professor" | "admin" | null): TrpcContext {
   const now = new Date();
@@ -25,6 +26,24 @@ function makeCtx(role: "user" | "professor" | "admin" | null): TrpcContext {
 }
 
 describe("Professor access & role mapping", () => {
+  it("loads the question bank for signed-in students and professors", async () => {
+    const listQuestions = vi
+      .spyOn(questionQueries, "listQuestions")
+      .mockResolvedValue([]);
+    try {
+      await expect(
+        appRouter.createCaller(makeCtx(null)).content.questions()
+      ).resolves.toEqual([]);
+      expect(listQuestions).not.toHaveBeenCalled();
+
+      await appRouter.createCaller(makeCtx("user")).content.questions();
+      await appRouter.createCaller(makeCtx("professor")).content.questions();
+      expect(listQuestions).toHaveBeenCalledTimes(2);
+    } finally {
+      listQuestions.mockRestore();
+    }
+  });
+
   it("maps Frappe roles to Trivia roles accurately", () => {
     expect(resolveTriviaRoleFromFrappeRoles(["LMS Student"])).toBe("user");
     expect(
