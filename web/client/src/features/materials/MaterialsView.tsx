@@ -1,3 +1,4 @@
+import type { LearningLayer } from "@/app/types";
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -10,13 +11,13 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 
-export function MaterialsView() {
+export function MaterialsView({ layer }: { layer: LearningLayer }) {
   const { user } = useAuth();
   const subjectsQuery = trpc.materials.subjects.useQuery();
   const materials = trpc.materials.list.useQuery(undefined, {
     enabled: Boolean(user),
   });
-  const recommended = trpc.materials.recommended.useQuery({});
+  const recommended = trpc.materials.recommended.useQuery({ layer });
   const upload = trpc.materials.upload.useMutation({
     onSuccess: () => {
       materials.refetch();

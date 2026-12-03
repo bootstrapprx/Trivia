@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../../_core/trpc";
-import { listAttempts, recordAttempt } from "./queries";
+import { listAttempts, recordAttempt, submitExam } from "./queries";
 
 const layerSchema = z.enum(["180", "trivia", "360"]);
 
@@ -8,6 +8,32 @@ export const attemptsRouter = router({
   list: protectedProcedure
     .input(z.object({ layer: layerSchema.optional() }).optional())
     .query(({ ctx, input }) => listAttempts(ctx.user.id, input?.layer)),
+  submitExam: protectedProcedure
+    .input(
+      z.object({
+        title: z.string().trim().min(3).max(180),
+        layer: layerSchema,
+        minutes: z.number().int().min(0).max(1440),
+        answers: z
+          .array(
+            z.object({
+              questionId: z.number().int().positive(),
+              option: z.number().int().nonnegative().nullable(),
+            })
+          )
+          .min(1)
+          .max(50),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      submitExam(
+        ctx.user.id,
+        input.title,
+        input.layer,
+        input.minutes,
+        input.answers
+      )
+    ),
   record: protectedProcedure
     .input(
       z

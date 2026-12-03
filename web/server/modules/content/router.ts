@@ -5,6 +5,7 @@ import {
   parseContentPayload,
 } from "../../integrations/frappe/contentAdapter";
 import { importAdminProcedure } from "../admin/queries";
+import { requireUnlockedLayer } from "../layers/queries";
 import { generateExamQuestions, listQuestions } from "../questions/queries";
 import {
   getClassroomLesson,
@@ -34,16 +35,31 @@ export const contentRouter = router({
         .object({ layer: z.enum(["180", "trivia", "360"]).optional() })
         .optional()
     )
-    .query(({ input }) => getPrimaryTrack(input?.layer)),
+    .query(async ({ ctx, input }) => {
+      const layer = input?.layer ?? "trivia";
+      await requireUnlockedLayer(layer, ctx.user?.id);
+      return getPrimaryTrack(layer);
+    }),
   courseCatalog: publicProcedure
     .input(z.object({ layer: z.enum(["180", "trivia", "360"]) }))
-    .query(({ input }) => listCourseCatalog(input.layer)),
+    .query(async ({ ctx, input }) => {
+      await requireUnlockedLayer(input.layer, ctx.user?.id);
+      return listCourseCatalog(input.layer);
+    }),
   courseById: publicProcedure
     .input(z.object({ courseId: z.number().int().positive() }))
-    .query(({ input }) => getCourseById(input.courseId)),
+    .query(async ({ ctx, input }) => {
+      const result = await getCourseById(input.courseId);
+      if (result) await requireUnlockedLayer(result.course.layer, ctx.user?.id);
+      return result;
+    }),
   classroomLesson: publicProcedure
     .input(z.object({ moduleId: z.number().int().positive() }))
-    .query(({ input }) => getClassroomLesson(input.moduleId)),
+    .query(async ({ ctx, input }) => {
+      const result = await getClassroomLesson(input.moduleId);
+      if (result) await requireUnlockedLayer(result.course.layer, ctx.user?.id);
+      return result;
+    }),
   generateExam: protectedProcedure
     .input(
       z.object({

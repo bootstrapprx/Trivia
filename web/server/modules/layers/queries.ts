@@ -1,4 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import {
+  layerMinQuestions,
+  layerPassPercent,
+} from "../../../shared/learningLayers";
 import {
   attempts,
   layerAlertPreferences,
@@ -8,71 +13,89 @@ import { getDb, type LearningLayer, learningLayerOrder } from "../../_core/db";
 
 export { type LearningLayer, learningLayerOrder };
 
-export function calculateLayerReadiness(
-  attemptRows: Array<{ layer: LearningLayer; correct: number; total: number }>
-) {
-  const result = { "180": 0, trivia: 0, "360": 0 } as Record<
-    LearningLayer,
-    number
-  >;
-  for (const layer of learningLayerOrder) {
-    const rows = attemptRows.filter(row => row.layer === layer);
-    result[layer] = rows.length
-      ? Math.min(
-          100,
-          Math.round(
-            rows.reduce(
-              (sum, row) =>
-                sum + (row.total ? (row.correct / row.total) * 100 : 0),
-              0
-            ) / rows.length
-          )
-        )
-      : 0;
+type Assessment = {
+  layer: LearningLayer;
+  correct: number;
+  total: number;
+  layerAssessment: number;
+};
+
+export function calculateLayerReadiness(attemptRows: Assessment[]) {
+  const result: Record<LearningLayer, number> = {
+    trivia: 0,
+    "180": 0,
+    "360": 0,
+  };
+  for (const row of attemptRows) {
+    if (
+      row.layerAssessment !== 1 ||
+      row.total < layerMinQuestions ||
+      row.correct > row.total
+    )
+      continue;
+    result[row.layer] = Math.max(
+      result[row.layer],
+      Math.floor((row.correct * 100) / row.total)
+    );
   }
   return result;
 }
 
-export function getLayerProximity(readiness: Record<LearningLayer, number>) {
-  for (const layer of ["trivia", "180"] as LearningLayer[]) {
-    if (readiness[layer] >= 60 && readiness[layer] < 70) {
-      return {
-        layer,
-        points: 70 - readiness[layer],
-        nextLayer:
-          layer === "trivia"
-            ? ("180" as LearningLayer)
-            : ("360" as LearningLayer),
-      };
-    }
+export function getUnlockedLayers(readiness: Record<LearningLayer, number>) {
+  const unlocked: LearningLayer[] = ["trivia"];
+  for (let i = 1; i < learningLayerOrder.length; i++) {
+    if (readiness[learningLayerOrder[i - 1]] < layerPassPercent) break;
+    unlocked.push(learningLayerOrder[i]);
   }
-  return undefined;
+  return unlocked;
 }
 
-export async function getLayerProgress(userId: number) {
+export function getLayerProximity(readiness: Record<LearningLayer, number>) {
+  const index = getUnlockedLayers(readiness).length - 1;
+  const layer = learningLayerOrder[index];
+  const nextLayer = learningLayerOrder[index + 1];
+  const points = layerPassPercent - readiness[layer];
+  return nextLayer && points <= 10 ? { layer, points, nextLayer } : undefined;
+}
+
+async function getVerifiedReadiness(userId: number) {
   const db = await getDb();
-  if (!db) {
-    return {
-      readiness: { "180": 0, trivia: 0, "360": 0 },
-      unlocked: ["trivia"] as LearningLayer[],
-      recommendedLayer: "trivia" as LearningLayer,
-    };
-  }
+  if (!db) return calculateLayerReadiness([]);
   const rows = await db
     .select({
       layer: attempts.layer,
       correct: attempts.correct,
       total: attempts.total,
+      layerAssessment: attempts.layerAssessment,
     })
     .from(attempts)
-    .where(eq(attempts.userId, userId));
-  const readiness = calculateLayerReadiness(rows);
-  const unlocked: LearningLayer[] = ["trivia"];
-  if (readiness.trivia >= 70) unlocked.push("180");
-  if (readiness["180"] >= 70) unlocked.push("360");
+    .where(and(eq(attempts.userId, userId), eq(attempts.layerAssessment, 1)));
+  return calculateLayerReadiness(rows);
+}
 
+export async function requireUnlockedLayer(
+  layer: LearningLayer,
+  userId?: number
+) {
+  if (layer === "trivia") return;
+  if (
+    userId &&
+    getUnlockedLayers(await getVerifiedReadiness(userId)).includes(layer)
+  )
+    return;
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message:
+      "Conclua a avaliação da camada anterior no Trivia para desbloquear este conteúdo.",
+  });
+}
+
+export async function getLayerProgress(userId: number) {
+  const readiness = await getVerifiedReadiness(userId);
+  const unlocked = getUnlockedLayers(readiness);
+  const db = await getDb();
   const proximity = getLayerProximity(readiness);
-  if (proximity) {
+  if (db && proximity) {
     const preference = (
       await db
         .select({ enabled: layerAlertPreferences.enabled })

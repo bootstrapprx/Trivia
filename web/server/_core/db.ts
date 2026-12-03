@@ -5,8 +5,10 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../../drizzle/schema";
 import { ENV } from "./env";
 
-export type LearningLayer = "180" | "trivia" | "360";
-export const learningLayerOrder: LearningLayer[] = ["trivia", "180", "360"];
+export {
+  type LearningLayer,
+  learningLayerOrder,
+} from "../../shared/learningLayers";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _migrated = false;

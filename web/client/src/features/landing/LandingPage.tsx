@@ -64,7 +64,7 @@ const LAYER_SHOWCASE: Record<
     title: "Transforme leitura em acerto consistente por banca.",
     subtitle:
       "Baterias dirigidas de questões comentadas, caderno automático de erros e revisão espaçada nos pontos de hesitação.",
-    unlockRule: "Desbloqueio orientado ao atingir 70% de prontidão na Base",
+    unlockRule: "Libera com 70% de acertos na avaliação da Base",
     highlights: [
       "Filtro cirúrgico por banca (CEBRASPE, FGV, FCC, VUNESP) e nível",
       "Explicação alternativa por alternativa + comentários fixados por docentes",
@@ -79,7 +79,7 @@ const LAYER_SHOWCASE: Record<
     title: "Chegue ao dia da prova conhecendo cada armadilha.",
     subtitle:
       "Simulados cronometrados, diagnóstico fino por disciplina, plano adaptativo com IA e mentoria pedagógica integrada.",
-    unlockRule: "Estágio avançado · visão 360° de desempenho e tempo de prova",
+    unlockRule: "Libera com 70% de acertos na avaliação da camada 180",
     highlights: [
       "Simulados completos com gestão de tempo e histórico comparativo",
       "Tutor de estudos conversacional para destravar temas complexos",

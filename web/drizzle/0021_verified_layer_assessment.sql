@@ -1,0 +1,1 @@
+ALTER TABLE `attempts` ADD `layerAssessment` int DEFAULT 0 NOT NULL;

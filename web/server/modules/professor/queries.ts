@@ -79,7 +79,31 @@ export async function getProfessorDashboardStats() {
   const averageAccuracy = totalQuestionsAnswered
     ? Math.round((totalCorrect / totalQuestionsAnswered) * 100)
     : 0;
-  const layerReadiness = calculateLayerReadiness(attemptRows);
+  const assessmentsByStudent = new Map<number, typeof attemptRows>();
+  for (const row of attemptRows) {
+    if (row.layerAssessment !== 1) continue;
+    const existing = assessmentsByStudent.get(row.userId);
+    if (existing) existing.push(row);
+    else assessmentsByStudent.set(row.userId, [row]);
+  }
+  const layerReadiness = calculateLayerReadiness([]);
+  const readinessByStudent = Array.from(assessmentsByStudent.values()).map(
+    rows => ({
+      layers: new Set(rows.map(row => row.layer)),
+      readiness: calculateLayerReadiness(rows),
+    })
+  );
+  for (const layer of ["trivia", "180", "360"] as const) {
+    const assessed = readinessByStudent.filter(student =>
+      student.layers.has(layer)
+    );
+    if (assessed.length) {
+      layerReadiness[layer] = Math.round(
+        assessed.reduce((sum, student) => sum + student.readiness[layer], 0) /
+          assessed.length
+      );
+    }
+  }
 
   const subjectMap = aggregateSubjectBreakdown(attemptRows);
   const subjectPerformance = Object.entries(subjectMap)

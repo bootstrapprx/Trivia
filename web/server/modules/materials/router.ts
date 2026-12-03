@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { protectedProcedure, publicProcedure, router } from "../../_core/trpc";
 import { storagePut } from "../../services/storage";
+import { requireUnlockedLayer } from "../layers/queries";
 import { listSubjects } from "../content/queries";
 import {
   addStudySummary,
@@ -20,9 +21,11 @@ export const materialsRouter = router({
         })
         .optional()
     )
-    .query(({ input }) =>
-      listProfessorMaterials(input?.layer, input?.subjectId)
-    ),
+    .query(async ({ ctx, input }) => {
+      const layer = input?.layer ?? "trivia";
+      await requireUnlockedLayer(layer, ctx.user?.id);
+      return listProfessorMaterials(layer, input?.subjectId);
+    }),
   list: protectedProcedure.query(({ ctx }) => listStudySummaries(ctx.user.id)),
   upload: protectedProcedure
     .input(

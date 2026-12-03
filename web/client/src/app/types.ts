@@ -21,4 +21,4 @@ export type View =
   | "professor"
   | "admin";
 
-export type LearningLayer = "180" | "trivia" | "360";
+export type { LearningLayer } from "@shared/learningLayers";

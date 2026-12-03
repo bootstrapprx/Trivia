@@ -1,11 +1,11 @@
 import { layerMeta } from "@/app/layers";
-import { STORAGE_KEYS, writeStored } from "@/app/storage";
+import { layerMinQuestions, layerPassPercent } from "@shared/learningLayers";
 import { type LearningLayer } from "@/app/types";
 
 export function LayerSwitcher({
   value,
   onChange,
-  unlocked = ["trivia", "180", "360"],
+  unlocked = ["trivia"],
   readiness = { "180": 0, trivia: 0, "360": 0 },
 }: {
   value: LearningLayer;
@@ -17,7 +17,10 @@ export function LayerSwitcher({
     <section className="layer-switcher">
       <div className="layer-switcher-head">
         <span className="new-kicker">SUA JORNADA TRIVIA</span>
-        <small>3 camadas · uma mesma evolução</small>
+        <small>
+          Avaliações completas · {layerMinQuestions}+ questões · avanço aos{" "}
+          {layerPassPercent}%
+        </small>
       </div>
       <div className="layer-tabs">
         {(["trivia", "180", "360"] as LearningLayer[]).map((key, index) => (
@@ -25,10 +28,7 @@ export function LayerSwitcher({
             key={key}
             className={`${value === key ? "active" : ""} layer-${layerMeta[key].accent}`}
             disabled={!unlocked.includes(key)}
-            onClick={() => {
-              onChange(key);
-              writeStored(STORAGE_KEYS.layer, key);
-            }}
+            onClick={() => onChange(key)}
           >
             <span className="layer-number">0{index + 1}</span>
             <span>

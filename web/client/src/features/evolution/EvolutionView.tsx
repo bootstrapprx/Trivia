@@ -1,9 +1,14 @@
+import { Link } from "wouter";
+import { pathForView } from "@/app/nav";
 import { trpc } from "@/lib/trpc";
-import {
-  TrendingUp,
-} from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { layerMeta } from "@/app/layers";
 import { type LearningLayer } from "@/app/types";
+import {
+  learningLayerOrder,
+  layerMinQuestions,
+  layerPassPercent,
+} from "@shared/learningLayers";
 import { PageHeader } from "@/components/PageHeader";
 
 export function EvolutionView({
@@ -23,10 +28,10 @@ export function EvolutionView({
   const total = rows.reduce((sum, row) => sum + row.total, 0);
   const correct = rows.reduce((sum, row) => sum + row.correct, 0);
   const average = total ? Math.round((correct / total) * 100) : 0;
-  const readiness = progress.data?.readiness?.[layer] ?? average;
-  const nextLayer =
-    layer === "180" ? "trivia" : layer === "trivia" ? "360" : undefined;
-  const remaining = Math.max(0, 70 - readiness);
+  const readiness = progress.data?.readiness?.[layer] ?? 0;
+  const nextLayer = learningLayerOrder[learningLayerOrder.indexOf(layer) + 1];
+  const qualified = readiness >= layerPassPercent;
+  const remaining = Math.max(0, layerPassPercent - readiness);
   const bars = rows
     .slice(0, 8)
     .reverse()
@@ -93,11 +98,13 @@ export function EvolutionView({
           >
             <b>{layerMeta[key].label}</b>
             <small>
-              {key === "trivia"
-                ? "Base"
-                : key === "180"
-                  ? "Prática"
-                  : "Aprovação"}
+              {!unlocked.includes(key)
+                ? "Bloqueada"
+                : key === "trivia"
+                  ? "Base"
+                  : key === "180"
+                    ? "Prática"
+                    : "Aprovação"}
             </small>
           </button>
         ))}
@@ -110,9 +117,9 @@ export function EvolutionView({
           <h2>{readiness}% de prontidão nesta camada.</h2>
           <p>
             {nextLayer
-              ? readiness >= 70
+              ? qualified
                 ? `Você já atingiu o marco para liberar ${layerMeta[nextLayer].label}.`
-                : `Faltam ${remaining} pontos para alcançar os 70% necessários para liberar ${layerMeta[nextLayer].label}.`
+                : `Faltam ${remaining} pontos para alcançar os ${layerPassPercent}% necessários para liberar ${layerMeta[nextLayer].label}.`
               : "Você está na camada final: mantenha consistência e refine suas lacunas."}
           </p>
         </div>
@@ -199,12 +206,12 @@ export function EvolutionView({
           </h3>
           <p>
             {nextLayer
-              ? "Mantenha uma média mínima de 70% nas tentativas desta camada."
+              ? `Acerte pelo menos ${layerPassPercent}% em uma avaliação completa de ${layerMinQuestions} ou mais questões distintas desta camada.`
               : "Agora o foco é transformar desempenho em aprovação com simulados e revisão."}
           </p>
           <div className="unlock-progress">
             <div>
-              <span>Prontidão atual</span>
+              <span>Melhor avaliação válida</span>
               <b>{readiness}%</b>
             </div>
             <i>
@@ -212,15 +219,20 @@ export function EvolutionView({
             </i>
             <small>
               {nextLayer
-                ? `${Math.min(100, readiness)} de 70 pontos necessários`
+                ? `${Math.min(100, readiness)} de ${layerPassPercent} pontos necessários`
                 : "Marco final alcançado"}
             </small>
           </div>
+          {nextLayer && !qualified && (
+            <Link className="new-outline" href={pathForView("mock")}>
+              Abrir avaliação da camada
+            </Link>
+          )}
           {nextLayer && (
-            <div className={`unlock-callout ${readiness >= 70 ? "ready" : ""}`}>
-              <span>{readiness >= 70 ? "✓" : "→"}</span>
+            <div className={`unlock-callout ${qualified ? "ready" : ""}`}>
+              <span>{qualified ? "✓" : "→"}</span>
               <p>
-                {readiness >= 70
+                {qualified
                   ? `Próxima camada desbloqueada: ${layerMeta[nextLayer].label}.`
                   : `Continue em ${layerMeta[layer].label} até chegar ao marco.`}
               </p>

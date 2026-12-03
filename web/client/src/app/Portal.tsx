@@ -87,7 +87,7 @@ export function Portal({
     }
   }, [forceLanding, loading, location, previewMode, setLocation, user]);
 
-  const [layer, setLayer] = useState<LearningLayer>(() => {
+  const [selectedLayer, setSelectedLayer] = useState<LearningLayer>(() => {
     const saved = readStoredString(STORAGE_KEYS.layer);
     return saved === "180" || saved === "trivia" || saved === "360"
       ? saved
@@ -100,21 +100,19 @@ export function Portal({
     "trivia",
   ]) as LearningLayer[];
 
+  const layer = unlocked.includes(selectedLayer) ? selectedLayer : "trivia";
   useEffect(() => {
-    const recommended = layerProgress.data?.recommendedLayer as
-      | LearningLayer
-      | undefined;
-    if (
-      recommended &&
-      unlocked.includes(recommended) &&
-      (!unlocked.includes(layer) ||
-        ["trivia", "180", "360"].indexOf(recommended) >
-          ["trivia", "180", "360"].indexOf(layer))
-    ) {
-      setLayer(recommended);
-      writeStored(STORAGE_KEYS.layer, recommended);
+    if (layerProgress.isSuccess && selectedLayer !== layer) {
+      setSelectedLayer(layer);
+      writeStored(STORAGE_KEYS.layer, layer);
     }
-  }, [layerProgress.data?.recommendedLayer, layer, unlocked.join(",")]);
+  }, [layerProgress.isSuccess, selectedLayer, layer]);
+
+  const setLayer = (next: LearningLayer) => {
+    if (!unlocked.includes(next)) return;
+    setSelectedLayer(next);
+    writeStored(STORAGE_KEYS.layer, next);
+  };
 
   if (loading && !forceLanding && !previewMode) {
     return (
@@ -221,7 +219,7 @@ export function Portal({
           <ExamBuilderView onStartExam={startPreparedExam} />
         )}
         {active === "notebook" && <NotebookView onChange={handleViewChange} />}
-        {active === "materials" && <MaterialsView />}
+        {active === "materials" && <MaterialsView layer={layer} />}
         {active === "calendar" && <CalendarView layer={layer} />}
         {active === "notifications" && <NotificationHistoryView />}
         {active === "community" && <CommunityView />}

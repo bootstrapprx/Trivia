@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requireUnlockedLayer } from "../layers/queries";
 import { protectedProcedure, router } from "../../_core/trpc";
 import {
   addGoal,
@@ -42,8 +43,9 @@ export const goalsRouter = router({
         activityType: activitySchema.default("aula"),
       })
     )
-    .mutation(({ ctx, input }) =>
-      addGoal(
+    .mutation(async ({ ctx, input }) => {
+      await requireUnlockedLayer(input.layer, ctx.user.id);
+      return addGoal(
         ctx.user.id,
         input.goalDate,
         input.title,
@@ -51,8 +53,8 @@ export const goalsRouter = router({
         input.layer,
         input.moduleId,
         input.activityType
-      )
-    ),
+      );
+    }),
   update: protectedProcedure
     .input(
       z.object({
@@ -65,7 +67,10 @@ export const goalsRouter = router({
         activityType: activitySchema,
       })
     )
-    .mutation(({ ctx, input }) => updateGoal(ctx.user.id, input.goalId, input)),
+    .mutation(async ({ ctx, input }) => {
+      await requireUnlockedLayer(input.layer, ctx.user.id);
+      return updateGoal(ctx.user.id, input.goalId, input);
+    }),
   toggle: protectedProcedure
     .input(z.object({ goalId: z.number().int().positive() }))
     .mutation(({ ctx, input }) => toggleGoal(ctx.user.id, input.goalId)),

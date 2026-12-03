@@ -1,3 +1,4 @@
+import { shuffled } from "@/lib/shuffled";
 import { QuestionText } from "@/components/QuestionText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -14,6 +15,11 @@ import {
   X,
 } from "lucide-react";
 import { type LearningLayer } from "@/app/types";
+import {
+  layerDifficulty,
+  layerMinQuestions,
+  layerPassPercent,
+} from "@shared/learningLayers";
 import { PageHeader } from "@/components/PageHeader";
 import { exportStudyPdf } from "@/lib/exportStudyPdf";
 
@@ -54,7 +60,8 @@ export function MockExamsView({
 }) {
   const questionsQuery = trpc.content.questions.useQuery({});
   const subjectsQuery = trpc.materials.subjects.useQuery();
-  const attempt = trpc.attempts.record.useMutation();
+  const attempt = trpc.attempts.submitExam.useMutation();
+  const utils = trpc.useUtils();
   const attempts = trpc.attempts.list.useQuery({ layer });
   const [started, setStarted] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -67,6 +74,7 @@ export function MockExamsView({
   const [result, setResult] = useState<{
     correct: number;
     total: number;
+    layerAssessment: number;
   } | null>(null);
   const [resultError, setResultError] = useState<string | null>(null);
   const sessionStartedAt = useRef(0);
@@ -110,9 +118,12 @@ export function MockExamsView({
       .map(id => byId.get(id))
       .filter((question): question is ExamQuestion => Boolean(question));
   }, [preparedExam, questionBank]);
+  const layerBank = questionBank.filter(
+    question => question.difficulty === layerDifficulty[layer]
+  );
   const plannedQuestions = preparedExam
     ? preparedQuestions
-    : questionBank.slice(0, 50);
+    : layerBank.slice(0, layerMinQuestions);
   const currentQuestion = sessionQuestions[activeIndex];
   const currentAnswer = currentQuestion
     ? answers[currentQuestion.id]
@@ -120,24 +131,6 @@ export function MockExamsView({
 
   const finishExam = useCallback(() => {
     if (!started || !sessionQuestions.length || attempt.isPending) return;
-    const subjectBreakdown: Record<string, { correct: number; total: number }> =
-      {};
-    let correct = 0;
-    const incorrectQuestionIds: number[] = [];
-
-    for (const question of sessionQuestions) {
-      const isCorrect = answers[question.id] === question.answerIndex;
-      if (isCorrect) correct += 1;
-      else incorrectQuestionIds.push(question.id);
-      const current = subjectBreakdown[question.subject] || {
-        correct: 0,
-        total: 0,
-      };
-      current.total += 1;
-      if (isCorrect) current.correct += 1;
-      subjectBreakdown[question.subject] = current;
-    }
-
     const minutes = Math.max(
       0,
       Math.ceil((Date.now() - sessionStartedAt.current) / 60_000)
@@ -146,19 +139,20 @@ export function MockExamsView({
     attempt.mutate(
       {
         title: sessionTitle,
-        correct,
-        total: sessionQuestions.length,
+        answers: sessionQuestions.map(question => ({
+          questionId: question.id,
+          option: answers[question.id] ?? null,
+        })),
         minutes,
-        subjectBreakdown,
-        incorrectQuestionIds,
         layer: sessionLayer,
       },
       {
-        onSuccess: () => {
-          setResult({ correct, total: sessionQuestions.length });
+        onSuccess: result => {
+          setResult(result);
           setStarted(false);
           setComplete(true);
           void attempts.refetch();
+          void utils.layers.progress.invalidate();
         },
         onError: error =>
           setResultError(
@@ -174,6 +168,7 @@ export function MockExamsView({
     sessionQuestions,
     sessionTitle,
     started,
+    utils,
   ]);
 
   useEffect(() => {
@@ -191,8 +186,12 @@ export function MockExamsView({
 
   const startExam = () => {
     if (!plannedQuestions.length) return;
-    setSessionQuestions(plannedQuestions);
-    setSessionTitle(preparedExam?.title || "Simulado rápido");
+    setSessionQuestions(
+      preparedExam
+        ? plannedQuestions
+        : shuffled(layerBank).slice(0, layerMinQuestions)
+    );
+    setSessionTitle(preparedExam?.title || "Avaliação da camada");
     setSessionLayer(layer);
     setAnswers({});
     setActiveIndex(0);
@@ -256,15 +255,28 @@ export function MockExamsView({
             <div>
               <span className="route-label">
                 <span />{" "}
-                {preparedExam ? "SIMULADO PERSONALIZADO" : "SIMULADO RÁPIDO"}
+                {preparedExam
+                  ? "SIMULADO PERSONALIZADO"
+                  : "AVALIAÇÃO DA CAMADA"}
               </span>
-              <h2>{preparedExam?.title || "Conhecimentos Gerais"}</h2>
+              <h2>
+                {preparedExam?.title || `Avaliação · ${layerDifficulty[layer]}`}
+              </h2>
               <p>
                 {questionsQuery.isLoading
                   ? "Carregando questões do banco..."
-                  : plannedQuestions.length
+                  : (
+                        preparedExam
+                          ? plannedQuestions.length > 0
+                          : plannedQuestions.length >= layerMinQuestions
+                      )
                     ? `${plannedQuestions.length} questões reais do banco de questões. Respostas e resultado serão salvos ao finalizar.`
-                    : "Não há questões disponíveis para montar este simulado. Tente outro perfil ou verifique a importação do conteúdo."}
+                    : `Ainda não há questões de dificuldade ${layerDifficulty[layer].toLowerCase()} suficientes para a avaliação desta camada.`}
+              </p>
+              <p>
+                Para validar a avaliação, responda a pelo menos{" "}
+                {layerMinQuestions} questões distintas, todas da dificuldade da
+                camada. O marco de avanço é {layerPassPercent}% de acertos.
               </p>
               <div className="mock-meta">
                 <span>
@@ -293,7 +305,8 @@ export function MockExamsView({
                 disabled={
                   questionsQuery.isLoading ||
                   subjectsQuery.isLoading ||
-                  plannedQuestions.length === 0
+                  plannedQuestions.length === 0 ||
+                  (!preparedExam && plannedQuestions.length < layerMinQuestions)
                 }
                 onClick={startExam}
               >
@@ -356,7 +369,9 @@ export function MockExamsView({
                   {currentQuestion.topic}
                 </small>
               </div>
-              <p><QuestionText text={currentQuestion.prompt} /></p>
+              <p>
+                <QuestionText text={currentQuestion.prompt} />
+              </p>
               {currentQuestion.options.map((option, index) => (
                 <button
                   key={`${currentQuestion.id}-${index}`}
@@ -433,6 +448,11 @@ export function MockExamsView({
               ? Math.round(((result?.correct || 0) / result.total) * 100)
               : 0}
             % de aproveitamento. O resultado já está no seu histórico.
+          </p>
+          <p>
+            {result?.layerAssessment
+              ? "Esta avaliação conta para a prontidão da camada."
+              : "Resultado salvo como prática. Para contar na prontidão, responda a todas as questões de uma avaliação válida."}
           </p>
           <div className="mock-actions">
             <Button className="new-primary" onClick={() => setComplete(false)}>

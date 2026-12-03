@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { aggregateSubjectBreakdown } from "../attempts/queries";
 import { calculateContributionScore } from "../community/queries";
-import { calculateLayerReadiness, getLayerProximity } from "../layers/queries";
+import {
+  calculateLayerReadiness,
+  getLayerProximity,
+  getUnlockedLayers,
+} from "../layers/queries";
 import { buildTutorMessages } from "../tutor/prompt";
 import {
   calculateGoalXp,
@@ -44,23 +48,32 @@ describe("study progress calculations", () => {
     });
   });
 
-  it("calculates readiness independently for each learning layer", () => {
+  it("uses the best verified assessment and ignores isolated and historical attempts", () => {
     expect(
       calculateLayerReadiness([
-        { layer: "180", correct: 8, total: 10 },
-        { layer: "trivia", correct: 6, total: 10 },
-        { layer: "360", correct: 9, total: 10 },
+        { layer: "trivia", correct: 1, total: 1, layerAssessment: 0 },
+        { layer: "trivia", correct: 1, total: 1, layerAssessment: 1 },
+        { layer: "trivia", correct: 9, total: 10, layerAssessment: 0 },
+        { layer: "trivia", correct: 7, total: 10, layerAssessment: 1 },
+        { layer: "trivia", correct: 2, total: 10, layerAssessment: 1 },
+        { layer: "180", correct: 8, total: 10, layerAssessment: 1 },
       ])
-    ).toEqual({ "180": 80, trivia: 60, "360": 90 });
+    ).toEqual({ trivia: 70, "180": 80, "360": 0 });
   });
 
-  it("keeps the 70% unlock threshold explicit for the evolution view", () => {
-    expect(
-      calculateLayerReadiness([
-        { layer: "180", correct: 7, total: 10 },
-        { layer: "trivia", correct: 69, total: 100 },
-      ])
-    ).toEqual({ "180": 70, trivia: 69, "360": 0 });
+  it("requires learners to unlock the layers in order", () => {
+    expect(getUnlockedLayers({ trivia: 69, "180": 90, "360": 90 })).toEqual([
+      "trivia",
+    ]);
+    expect(getUnlockedLayers({ trivia: 70, "180": 69, "360": 0 })).toEqual([
+      "trivia",
+      "180",
+    ]);
+    expect(getUnlockedLayers({ trivia: 70, "180": 70, "360": 0 })).toEqual([
+      "trivia",
+      "180",
+      "360",
+    ]);
   });
 
   it("identifies the next layer when readiness is close to 70%", () => {
