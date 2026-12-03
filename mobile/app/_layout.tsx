@@ -63,6 +63,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="quiz" />
                 <Stack.Screen name="simulados" />
+                <Stack.Screen name="ajuda" />
                 <Stack.Screen name="login" options={{ presentation: "modal" }} />
               </Stack>
               <OnboardingAgreementGate />

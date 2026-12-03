@@ -19,6 +19,7 @@ export type View =
   | "plan"
   | "share"
   | "profile"
+  | "help"
   | "professor"
   | "admin";
 

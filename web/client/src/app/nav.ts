@@ -8,6 +8,7 @@ import {
   FileText,
   GraduationCap,
   LayoutGrid,
+  LifeBuoy,
   MessageCircle,
   ShieldCheck,
   Sparkles,
@@ -53,6 +54,7 @@ export const VIEW_ROUTES: Record<View, string> = {
   share: "/conquistas",
   notifications: "/notificacoes",
   profile: "/perfil",
+  help: "/ajuda",
   professor: "/professor",
   admin: "/admin",
 };
@@ -185,6 +187,12 @@ export const NAV_GROUPS: NavGroup[] = [
         path: VIEW_ROUTES.notifications,
         label: "Notificações",
         icon: Bell,
+      },
+      {
+        id: "help",
+        path: VIEW_ROUTES.help,
+        label: "Central de Ajuda",
+        icon: LifeBuoy,
       },
     ],
   },

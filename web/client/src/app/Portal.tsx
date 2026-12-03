@@ -23,6 +23,7 @@ import { CommunityView } from "@/features/community/CommunityView";
 import { DashboardView } from "@/features/dashboard/DashboardView";
 import { EvolutionView } from "@/features/evolution/EvolutionView";
 import { ExamBuilderView } from "@/features/exam-builder/ExamBuilderView";
+import { HelpCenterView } from "@/features/help/HelpCenterView";
 import { MaterialsView } from "@/features/materials/MaterialsView";
 import { MockExamsView } from "@/features/mock-exams/MockExamsView";
 import { NotebookView } from "@/features/notebook/NotebookView";
@@ -132,12 +133,22 @@ export function Portal({
     );
   }
 
-  const showLanding = forceLanding || (!user && !previewMode);
+  const isPublicHelp = active === "help" && !forceLanding && !user && !previewMode;
+  const showLanding = forceLanding || (!user && !previewMode && !isPublicHelp);
   const appearanceContext = {
     preferences: appearance,
     updatePreferences: updateAppearance,
     resetPreferences: resetAppearance,
   };
+  if (isPublicHelp) {
+    return (
+      <HelpCenterView
+        standalone
+        dark={dark}
+        onBackToLanding={() => setLocation("/")}
+      />
+    );
+  }
   if (showLanding) {
     return (
       <LandingPage
@@ -265,6 +276,9 @@ export function Portal({
           <ProfessorDashboardView onChange={handleViewChange} />
         )}
         {active === "admin" && <AdminView />}
+        {active === "help" && (
+          <HelpCenterView dark={dark} onNavigate={handleViewChange} />
+        )}
         {active === "profile" && (
           <ProfileView
             name={

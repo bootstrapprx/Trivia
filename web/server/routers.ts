@@ -9,6 +9,7 @@ import { goalsRouter } from "./modules/calendar/router";
 import { communityRouter } from "./modules/community/router";
 import { contentRouter } from "./modules/content/router";
 import { gamificationRouter } from "./modules/gamification/router";
+import { helpRouter } from "./modules/help/router";
 import { layersRouter } from "./modules/layers/router";
 import { materialsRouter } from "./modules/materials/router";
 import { notificationsRouter } from "./modules/notifications/router";
@@ -43,6 +44,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   moderation: moderationRouter,
   reminders: remindersRouter,
+  help: helpRouter,
 });
 
 export type AppRouter = typeof appRouter;

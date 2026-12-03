@@ -271,6 +271,23 @@ export default function ProfileScreen() {
       </View>
       <PrivacyPreferencesSection />
 
+      <Pressable
+        onPress={() => router.push("/ajuda")}
+        accessibilityRole="button"
+        style={styles.journeyRow}
+      >
+        <View style={styles.journeyIcon}>
+          <Ionicons name="help-buoy-outline" size={18} color={palette.brand} />
+        </View>
+        <View style={styles.journeyCopy}>
+          <Text style={styles.journeyTitle}>Central de Ajuda</Text>
+          <Text style={styles.journeySub}>
+            Perguntas frequentes, guias e contato com suporte
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={17} color={palette.muted} />
+      </Pressable>
+
       <View style={styles.footer}>
         <View style={styles.footerBrand}>
           <Ionicons name="book-outline" size={16} color={palette.brand} />

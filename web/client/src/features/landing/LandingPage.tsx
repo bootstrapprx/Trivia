@@ -1,5 +1,6 @@
 import { openCookiePreferences } from "@/components/CookieConsent";
 import { openLmsLogin } from "@/lib/lms-auth";
+import { useLocation } from "wouter";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -106,6 +107,7 @@ export function LandingPage({
   onEnterPreview: () => void;
   onGoToPortal: () => void;
 }) {
+  const [, setLocation] = useLocation();
   const [selectedLayer, setSelectedLayer] = useState<PreviewLayer>("trivia");
   const [desktopInfo, setDesktopInfo] = useState<DesktopReleaseInfo | null>(null);
 
@@ -562,6 +564,9 @@ export function LandingPage({
               </button>
             )}
             {desktopInfo?.available && <a href={desktopInfo.downloadUrl}>Download AppImage</a>}
+            <button type="button" onClick={() => setLocation("/ajuda")}>
+              Central de Ajuda
+            </button>
             <button type="button" onClick={openCookiePreferences}>
               Gerenciar cookies
             </button>

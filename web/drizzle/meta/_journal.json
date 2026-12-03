@@ -176,6 +176,13 @@
       "when": 1796334890000,
       "tag": "0024_user_terms_agreement",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1796337000000,
+      "tag": "0025_help_center_support_tickets",
+      "breakpoints": true
     }
   ]
 }

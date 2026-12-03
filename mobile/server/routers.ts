@@ -1,6 +1,9 @@
 import { CURRENT_TERMS_VERSION } from "../shared/terms.js";
+import { TRPCError } from "@trpc/server";
 import { getSessionCookieName, getSessionCookieOptions } from "./_core/cookies";
 import { acceptUserTerms } from "./db";
+import { createSupportTicket, listUserSupportTickets } from "./help";
+import { notifyOwner } from "./services/notify";
 import { systemRouter } from "./_core/systemRouter";
 import { authedProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
@@ -60,6 +63,41 @@ export const appRouter = router({
       .mutation(({ ctx, input }) =>
         submitAttempt(ctx.user.openId, input.kind, input.answers),
       ),
+  }),
+  help: router({
+    submitTicket: publicProcedure
+      .input(
+        z.object({
+          name: z.string().trim().min(2).max(140),
+          email: z.string().trim().email().max(320),
+          category: z.enum(["acesso", "conteudo", "tecnico", "privacidade", "outro"]),
+          subject: z.string().trim().min(4).max(180),
+          message: z.string().trim().min(10).max(2000),
+          platform: z.enum(["web", "mobile"]).default("mobile"),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        if (input.subject.length < 4 || input.message.length < 10) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Dados inválidos." });
+        }
+        const ticket = await createSupportTicket({
+          userId: ctx.user?.id ?? null,
+          name: input.name,
+          email: input.email,
+          category: input.category,
+          subject: input.subject,
+          message: input.message,
+          platform: input.platform,
+        });
+        await notifyOwner({
+          title: `[Trivia Ajuda · ${input.category}] ${input.subject}`,
+          content: `Plataforma: ${input.platform}\nDe: ${input.name} (${input.email})\n\n${input.message}`,
+        }).catch(() => false);
+        return { success: true as const, ticket };
+      }),
+    myTickets: protectedProcedure.query(({ ctx }) =>
+      listUserSupportTickets(ctx.user.id),
+    ),
   }),
 });
 

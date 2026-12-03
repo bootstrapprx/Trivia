@@ -100,6 +100,15 @@ export default function LoginScreen() {
       <Text style={styles.footnote}>
         Seu progresso e suas interações continuam no Trivia; o LMS é a origem da sua conta.
       </Text>
+      <Pressable
+        onPress={() => router.push("/ajuda")}
+        accessibilityRole="button"
+        style={{ alignItems: "center", paddingVertical: 8 }}
+      >
+        <Text style={{ color: palette.brand, fontSize: 13, fontWeight: "700" }}>
+          Precisa de ajuda para entrar? Central de Ajuda
+        </Text>
+      </Pressable>
     </StudyScreen>
   );
 }
