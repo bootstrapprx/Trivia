@@ -9,6 +9,9 @@ export type User = {
   email: string | null;
   loginMethod: string | null;
   role?: "user" | "professor" | "admin";
+  termsStatus?: "pending" | "accepted";
+  termsVersion?: string | null;
+  termsAcceptedAt?: string | null;
   lastSignedIn: Date;
 };
 

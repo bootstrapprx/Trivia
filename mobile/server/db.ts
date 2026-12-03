@@ -89,4 +89,25 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function acceptUserTerms(userId: number, version: string) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  const acceptedAt = new Date();
+  await db
+    .update(users)
+    .set({
+      termsStatus: "accepted",
+      termsVersion: version,
+      termsAcceptedAt: acceptedAt,
+    })
+    .where(eq(users.id, userId));
+  return {
+    termsStatus: "accepted" as const,
+    termsVersion: version,
+    termsAcceptedAt: acceptedAt,
+  };
+}
+
 // TODO: add feature queries here as your schema grows.

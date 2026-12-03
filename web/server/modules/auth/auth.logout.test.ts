@@ -1,3 +1,4 @@
+import { CURRENT_TERMS_VERSION } from "../../../shared/terms";
 import { describe, expect, it } from "vitest";
 import { appRouter } from "../../routers";
 import { COOKIE_NAME } from "../../../shared/const";
@@ -23,6 +24,9 @@ function createAuthContext(): {
     name: "Sample User",
     loginMethod: "frappe-lms",
     role: "user",
+    termsStatus: "accepted",
+    termsVersion: CURRENT_TERMS_VERSION,
+    termsAcceptedAt: new Date(),
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),

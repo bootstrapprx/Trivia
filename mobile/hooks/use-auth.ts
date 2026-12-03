@@ -15,6 +15,9 @@ function toAuthUser(apiUser: Api.ApiUser): Auth.User {
     email: apiUser.email,
     loginMethod: apiUser.loginMethod,
     role: apiUser.role ?? "user",
+    termsStatus: apiUser.termsStatus ?? "pending",
+    termsVersion: apiUser.termsVersion ?? null,
+    termsAcceptedAt: apiUser.termsAcceptedAt ?? null,
     lastSignedIn: new Date(apiUser.lastSignedIn),
   };
 }

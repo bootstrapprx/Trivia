@@ -1,3 +1,4 @@
+import { CURRENT_TERMS_VERSION } from "@shared/terms";
 import { describe, expect, it, vi } from "vitest";
 import { appRouter } from "../../routers";
 import { resolveTriviaRoleFromFrappeRoles } from "../../_core/lmsAuth";
@@ -17,6 +18,9 @@ function makeCtx(role: "user" | "professor" | "admin" | null): TrpcContext {
           email: `${role}@kodoo.online`,
           loginMethod: "frappe-lms",
           role,
+          termsStatus: "accepted",
+          termsVersion: CURRENT_TERMS_VERSION,
+          termsAcceptedAt: now,
           createdAt: now,
           updatedAt: now,
           lastSignedIn: now,

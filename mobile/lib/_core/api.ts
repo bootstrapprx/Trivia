@@ -9,6 +9,9 @@ export type ApiUser = {
   email: string | null;
   role?: "user" | "professor" | "admin";
   loginMethod: string | null;
+  termsStatus?: "pending" | "accepted";
+  termsVersion?: string | null;
+  termsAcceptedAt?: string | null;
   lastSignedIn: string;
 };
 

@@ -1,3 +1,4 @@
+import { CURRENT_TERMS_VERSION } from "../shared/terms";
 import { describe, expect, it } from "vitest";
 import { appRouter } from "../server/routers";
 import type { TrpcContext } from "../server/_core/context";
@@ -20,6 +21,9 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
     name: "Sample User",
     loginMethod: "frappe-lms",
     role: "user",
+    termsStatus: "accepted",
+    termsVersion: CURRENT_TERMS_VERSION,
+    termsAcceptedAt: new Date(),
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),

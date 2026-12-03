@@ -133,6 +133,9 @@ function buildUserResponse(user: {
   loginMethod?: string | null;
   lastSignedIn?: Date | null;
   role?: TriviaUserRole | null;
+  termsStatus?: "pending" | "accepted" | null;
+  termsVersion?: string | null;
+  termsAcceptedAt?: Date | null;
 }) {
   return {
     id: user.id ?? 0,
@@ -141,6 +144,9 @@ function buildUserResponse(user: {
     email: user.email ?? null,
     loginMethod: user.loginMethod ?? null,
     role: user.role ?? "user",
+    termsStatus: user.termsStatus ?? "pending",
+    termsVersion: user.termsVersion ?? null,
+    termsAcceptedAt: user.termsAcceptedAt ? user.termsAcceptedAt.toISOString() : null,
     lastSignedIn: (user.lastSignedIn ?? new Date()).toISOString(),
   };
 }

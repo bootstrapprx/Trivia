@@ -1,3 +1,4 @@
+import { openCookiePreferences } from "@/components/CookieConsent";
 import { openLmsLogin } from "@/lib/lms-auth";
 import {
   ArrowRight,
@@ -561,6 +562,9 @@ export function LandingPage({
               </button>
             )}
             {desktopInfo?.available && <a href={desktopInfo.downloadUrl}>Download AppImage</a>}
+            <button type="button" onClick={openCookiePreferences}>
+              Gerenciar cookies
+            </button>
             <a href="https://kodoo.online" target="_blank" rel="noreferrer">
               Portal Docente (kodoo.online)
             </a>

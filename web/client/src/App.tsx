@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CookieConsent } from "@/components/CookieConsent";
 import { LmsLoginDialog } from "@/components/LmsLoginDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -71,6 +72,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <LmsLoginDialog />
+          <CookieConsent />
           <Router />
         </TooltipProvider>
       </ThemeProvider>

@@ -13,6 +13,8 @@ import {
 } from "react-native-safe-area-context";
 import type { EdgeInsets, Rect } from "react-native-safe-area-context";
 
+import { CookieConsentBanner } from "@/components/cookie-consent";
+import { OnboardingAgreementGate } from "@/components/onboarding-agreement-modal";
 import { trpc, createTRPCClient } from "@/lib/trpc";
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -63,6 +65,8 @@ export default function RootLayout() {
                 <Stack.Screen name="simulados" />
                 <Stack.Screen name="login" options={{ presentation: "modal" }} />
               </Stack>
+              <OnboardingAgreementGate />
+              <CookieConsentBanner />
               <StatusBar style="dark" />
             </QueryClientProvider>
           </trpc.Provider>

@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   theme: "trivia-theme",
   notebook: "trivia-notebook",
   shareGallery: "trivia-share-gallery",
+  cookieConsent: "trivia-cookie-consent",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

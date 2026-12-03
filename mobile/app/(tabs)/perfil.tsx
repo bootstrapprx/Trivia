@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { PrivacyPreferencesSection } from "@/components/cookie-consent";
 import { StudyScreen, palette, sharedStyles } from "@/components/study-screen";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -10,13 +11,14 @@ import {
 } from "@/lib/_core/api";
 import { useStudy } from "@/lib/study-store";
 import { trpc } from "@/lib/trpc";
+import { hasAcceptedCurrentTerms } from "@/shared/terms";
 
 export default function ProfileScreen() {
   const { state, adjustGoal } = useStudy();
   const { user, refresh, logout } = useAuth();
   const router = useRouter();
   const learningSummary = trpc.learning.summary.useQuery(undefined, {
-    enabled: !!user,
+    enabled: !!user && hasAcceptedCurrentTerms(user),
   });
   const [saved, setSaved] = useState(false);
   const [profSummary, setProfSummary] =
@@ -267,6 +269,8 @@ export default function ProfileScreen() {
         </View>
         <Ionicons name="chevron-forward" size={17} color={palette.muted} />
       </View>
+      <PrivacyPreferencesSection />
+
       <View style={styles.footer}>
         <View style={styles.footerBrand}>
           <Ionicons name="book-outline" size={16} color={palette.brand} />

@@ -1,6 +1,8 @@
+import { CURRENT_TERMS_VERSION } from "../shared/terms.js";
 import { getSessionCookieName, getSessionCookieOptions } from "./_core/cookies";
+import { acceptUserTerms } from "./db";
 import { systemRouter } from "./_core/systemRouter";
-import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { authedProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   answerSchema,
   checkAnswer,
@@ -16,6 +18,15 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
+    acceptTerms: authedProcedure
+      .input(z.object({ version: z.literal(CURRENT_TERMS_VERSION) }))
+      .mutation(async ({ ctx, input }) => {
+        const result = await acceptUserTerms(ctx.user.id, input.version);
+        return {
+          success: true as const,
+          ...result,
+        };
+      }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(getSessionCookieName(ctx.req), {

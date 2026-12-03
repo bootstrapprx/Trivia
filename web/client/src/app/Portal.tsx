@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { CURRENT_TERMS_VERSION, hasAcceptedCurrentTerms } from "@shared/terms";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useStudentAppearance } from "@/app/appearance";
 import { LandingPage } from "@/features/landing/LandingPage";
+import { OnboardingAgreementView } from "@/features/onboarding/OnboardingAgreementView";
 import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { Shell } from "@/app/Shell";
 import { pathForView, viewFromPath } from "@/app/nav";
@@ -44,7 +47,9 @@ export function Portal({
   previewMode?: boolean;
   onPreviewModeChange?: (value: boolean) => void;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
+  const utils = trpc.useUtils();
+  const acceptTermsMutation = trpc.auth.acceptTerms.useMutation();
   const [location, setLocation] = useLocation();
   const {
     preferences: appearance,
@@ -94,8 +99,9 @@ export function Portal({
       ? saved
       : "trivia";
   });
+  const termsAccepted = hasAcceptedCurrentTerms(user);
   const layerProgress = trpc.layers.progress.useQuery(undefined, {
-    enabled: Boolean(user),
+    enabled: Boolean(user) && termsAccepted,
   });
   const unlocked = (layerProgress.data?.unlocked || [
     "trivia",
@@ -146,6 +152,30 @@ export function Portal({
         onGoToPortal={() => {
           onPreviewModeChange?.(false);
           setLocation(pathForView("home"));
+        }}
+      />
+    );
+  }
+
+  if (user && !termsAccepted) {
+    return (
+      <OnboardingAgreementView
+        userName={user.name || user.email}
+        dark={dark}
+        onAccept={async () => {
+          await acceptTermsMutation.mutateAsync({
+            version: CURRENT_TERMS_VERSION,
+          });
+          await utils.auth.me.invalidate();
+          toast.success("Acordo aceito. Bem-vindo ao Portal Trivia!");
+        }}
+        onDecline={async () => {
+          await logout();
+          onPreviewModeChange?.(false);
+          setLocation("/");
+          toast.info(
+            "Sessão encerrada. É necessário aceitar o Acordo do Usuário para acessar o portal."
+          );
         }}
       />
     );

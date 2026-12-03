@@ -151,3 +151,22 @@ export async function getUserByOpenId(openId: string) {
     .limit(1);
   return result[0];
 }
+
+export async function acceptUserTerms(userId: number, version: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database handle unavailable");
+  const acceptedAt = new Date();
+  await db
+    .update(users)
+    .set({
+      termsStatus: "accepted",
+      termsVersion: version,
+      termsAcceptedAt: acceptedAt,
+    })
+    .where(eq(users.id, userId));
+  return {
+    termsStatus: "accepted" as const,
+    termsVersion: version,
+    termsAcceptedAt: acceptedAt,
+  };
+}

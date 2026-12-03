@@ -247,6 +247,9 @@ function serializeAuthUser(user: {
   email?: string | null;
   role?: TriviaUserRole | null;
   loginMethod?: string | null;
+  termsStatus?: "pending" | "accepted" | null;
+  termsVersion?: string | null;
+  termsAcceptedAt?: Date | null;
   lastSignedIn?: Date | null;
 }) {
   return {
@@ -256,6 +259,9 @@ function serializeAuthUser(user: {
     email: user.email ?? null,
     role: user.role ?? "user",
     loginMethod: user.loginMethod ?? "frappe-lms",
+    termsStatus: user.termsStatus ?? "pending",
+    termsVersion: user.termsVersion ?? null,
+    termsAcceptedAt: user.termsAcceptedAt ? user.termsAcceptedAt.toISOString() : null,
     lastSignedIn: (user.lastSignedIn ?? new Date()).toISOString(),
   };
 }

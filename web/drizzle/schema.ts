@@ -5,6 +5,9 @@ export const users = mysqlTable("users", {
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"), email: varchar("email", { length: 320 }), loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "professor", "admin"]).default("user").notNull(),
+  termsStatus: mysqlEnum("termsStatus", ["pending", "accepted"]).default("pending").notNull(),
+  termsVersion: varchar("termsVersion", { length: 32 }),
+  termsAcceptedAt: timestamp("termsAcceptedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(), lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 export const adminPermissions = mysqlTable("admin_permissions", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull().unique(), canImportContent: int("canImportContent").default(0).notNull(), canModerateFeed: int("canModerateFeed").default(0).notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull() }, table => ({ userIdx: index("admin_permissions_user_idx").on(table.userId) }));
