@@ -1,5 +1,7 @@
 export const STORAGE_KEYS = {
   layer: "trivia-layer",
+  railDock: "trivia-rail-dock",
+  railFavorites: "trivia-rail-favorites",
   theme: "trivia-theme",
   notebook: "trivia-notebook",
   shareGallery: "trivia-share-gallery",

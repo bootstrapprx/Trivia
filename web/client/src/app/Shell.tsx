@@ -13,11 +13,13 @@ import {
   Search,
   Settings2,
   X,
+  SunMoon,
 } from "lucide-react";
 import type { AppearancePreferences } from "@/app/appearance";
 import { layerMeta } from "@/app/layers";
 import { visibleNavGroups } from "@/app/nav";
 import { type View, type LearningLayer } from "@/app/types";
+import { StudyRail } from "@/app/StudyRail";
 import { Mark } from "@/components/Mark";
 import { QuickLiquidSurface } from "@/components/QuickLiquidSurface";
 import { NotificationCenter } from "@/features/notifications/NotificationCenter";
@@ -44,6 +46,11 @@ export function Shell({
 }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const closeMobileMenu = () => {
+    setOpen(false);
+    window.requestAnimationFrame(() => menuTrigger.current?.focus());
+  };
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -54,6 +61,16 @@ export function Shell({
   const questionsSearch = trpc.content.questions.useQuery(undefined, {
     enabled: searchOpen,
   });
+
+  useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [open]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -90,7 +107,6 @@ export function Shell({
     (active === "profile" ? "Meu perfil" : "Estação");
   const displayName =
     user?.name?.trim() || user?.email?.split("@")[0] || "Visitante";
-  const firstName = displayName.split(/\s+/)[0];
   const initial = (displayName[0] || "T").toUpperCase();
   const roleBadgeLabel = !user
     ? "Modo Prévia · Visitante"
@@ -141,133 +157,84 @@ export function Shell({
         } as CSSProperties
       }
     >
-      <aside className={`new-rail ${open ? "open" : ""}`}>
-        <div className="rail-top-fixed">
+      <StudyRail
+        active={active}
+        groups={navGroups}
+        mobileOpen={open}
+        onMobileClose={closeMobileMenu}
+        onNavigate={view => {
+          onChange(view);
+          if (open) closeMobileMenu();
+        }}
+        onSearch={() => {
+          setOpen(false);
+          setSearchOpen(true);
+        }}
+        brand={
           <button
             type="button"
-            className="rail-brand-btn"
             onClick={onOpenLanding}
-            title="Ver página de apresentação"
+            aria-label="Abrir apresentação do Trivia"
+            className="study-mark"
           >
             <Mark />
-            <span className="rail-brand-copy">
-              <strong>Trivia</strong>
-              <small>uma via para cada conquista</small>
-            </span>
+            <strong>Trivia</strong>
           </button>
-
-          <QuickLiquidSurface
-            as="section"
-            className="rail-layer quick-liquid-rail-layer"
-            dark
-          >
-            <span>CAMADA ATIVA</span>
-            <b>{layerMeta[layer].label}</b>
-            <small>
-              {layer === "trivia"
-                ? "Base"
-                : layer === "180"
-                  ? "Prática"
-                  : "Aprovação"}
-            </small>
-          </QuickLiquidSurface>
-
-          <button
-            type="button"
-            className="rail-user rail-profile-btn"
-            onClick={openProfile}
-            aria-label={`Abrir perfil de ${displayName}`}
-            title="Perfil e configurações"
-          >
-            <span>{initial}</span>
-            <div>
-              <b>{firstName}</b>
-              <small>{roleBadgeLabel}</small>
-            </div>
-          </button>
-        </div>
-
-        <nav className="rail-nav-scroll" aria-label="Menu da estação de estudo">
-          {navGroups.map(group => (
-            <div className="rail-group" key={group.title}>
-              <div className="rail-section">{group.title}</div>
-              {group.items.map(item => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={active === item.id ? "active" : ""}
-                    onClick={() => {
-                      onChange(item.id);
-                      setOpen(false);
-                    }}
-                  >
-                    <Icon size={16} />
-                    <span>{item.label}</span>
-                    {item.id === "review" && <i />}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
-
-        <div className="rail-bottom">
-          <div className="rail-streak">
-            <Flame size={15} />
-            <div>
-              <b>{streakDays ? `${streakDays} dias` : "Dia 01"}</b>
-              <small>
-                {streakDays ? "de consistência" : "comece sua sequência"}
-              </small>
-            </div>
-          </div>
-
-          <div className="rail-footer-actions">
+        }
+        actions={
+          <>
             <button
               type="button"
-              className="rail-util-btn"
-              onClick={onOpenLanding}
-              title="Abrir página inicial"
+              onClick={onToggleTheme}
+              aria-label="Alternar tema"
             >
-              <HomeIcon size={14} />
-              <span>Apresentação</span>
+              <SunMoon size={19} />
+              <span>Tema</span>
             </button>
-            {user ? (
-              <button
-                type="button"
-                className="rail-util-btn danger"
-                onClick={handleLogout}
-                title="Encerrar sessão"
-              >
-                <LogOut size={14} />
-                <span>Sair</span>
+            <button type="button" onClick={openProfile} aria-label="Meu perfil">
+              <span className="study-rail-avatar">{initial}</span>
+              <span>Perfil</span>
+            </button>
+          </>
+        }
+        context={
+          <>
+            <div className="study-rail-context-line">
+              <b>{layerMeta[layer].label}</b>
+              <span>
+                <Flame size={14} />{" "}
+                {streakDays ? `${streakDays} dias` : "Dia 01"}
+              </span>
+            </div>
+            <span className="study-rail-role">{roleBadgeLabel}</span>
+            <div className="study-rail-context-line">
+              <button type="button" onClick={onOpenLanding}>
+                <HomeIcon size={14} /> Apresentação
               </button>
-            ) : (
-              <button
-                type="button"
-                className="rail-util-btn accent"
-                onClick={() => openLmsLogin()}
-              >
-                <ArrowUpRight size={14} />
-                <span>Entrar</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </aside>
+              {user ? (
+                <button type="button" onClick={handleLogout}>
+                  <LogOut size={14} /> Sair
+                </button>
+              ) : (
+                <button type="button" onClick={() => openLmsLogin()}>
+                  <ArrowUpRight size={14} /> Entrar
+                </button>
+              )}
+            </div>
+          </>
+        }
+      />
 
       {open && (
         <button
           type="button"
-          className="rail-overlay"
-          onClick={() => setOpen(false)}
+          className="study-rail-overlay"
+          onClick={closeMobileMenu}
           aria-label="Fechar menu"
         />
       )}
 
-      <main className="new-main">
+      <main className="new-main" inert={open}>
         <QuickLiquidSurface
           as="header"
           className="new-header quick-liquid-header"
@@ -276,7 +243,9 @@ export function Shell({
           <div className="header-left">
             <button
               type="button"
-              className="mobile-trigger"
+              className="mobile-trigger study-mobile-trigger"
+              ref={menuTrigger}
+              aria-expanded={open}
               onClick={() => setOpen(true)}
               aria-label="Abrir menu"
             >

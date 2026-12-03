@@ -2,6 +2,7 @@
 @import "./styles/base.css";
 @import "./app/shell.css";
 @import "./app/appearance-shell.css";
+@import "./app/study-rail.css";
 @import "./features/dashboard/dashboard.css";
 @import "./features/route/route.css";
 @import "./features/courses/courses.css";
