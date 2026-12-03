@@ -1,43 +1,15 @@
 .quick-liquid-surface {
-  display: block;
-  color: inherit;
-  border: 1px solid rgba(105, 144, 130, 0.24);
+  position: relative;
+  isolation: isolate;
+  color: var(--portal-ink);
+  border: 1px solid var(--portal-border);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.32);
-  box-shadow: 0 12px 32px rgba(28, 64, 54, 0.06);
+  background: var(--portal-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
 }
 
-.quick-liquid-surface:focus-visible {
-  outline: 3px solid rgba(221, 105, 78, 0.62);
-  outline-offset: 3px;
-}
-
-.dark-mode .quick-liquid-surface {
-  border-color: rgba(124, 173, 154, 0.2);
-  background: rgba(23, 51, 46, 0.6);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.13);
-}
-
-@supports not (backdrop-filter: url("#quick-liquid-filter")) {
-  .quick-liquid-surface {
-    backdrop-filter: blur(10px);
-  }
-}
-
-.new-shell[data-effect="quick-liquid"] .new-header.quick-liquid-header {
-  background: rgba(247, 245, 239, 0.72);
-  backdrop-filter: none;
-}
-
-.new-shell[data-effect="quick-liquid"].dark-mode
-  .new-header.quick-liquid-header {
-  background: rgba(16, 29, 27, 0.76);
-}
-
-.new-shell[data-effect="quick-liquid"]
-  .new-rail
-  .rail-layer.quick-liquid-rail-layer {
-  background: rgba(255, 255, 255, 0.06);
+.new-shell[data-effect="frosted"] .quick-liquid-surface {
+  background-color: color-mix(in srgb, var(--portal-surface) 88%, transparent);
 }
 
 .course-grid {
@@ -89,12 +61,12 @@
 
 .course-card-topline > svg {
   margin-left: auto;
-  color: #9da9a1;
+  color: var(--portal-muted);
 }
 
 .course-index,
 .course-exam {
-  color: #cc6d56;
+  color: var(--portal-accent);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -122,7 +94,7 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  color: #d36f54;
+  color: var(--portal-accent);
   background: rgba(218, 113, 85, 0.1);
 }
 
@@ -130,7 +102,7 @@
 .course-overview h2,
 .classroom-reading-head h2 {
   margin: 14px 0 8px;
-  color: #2f4942;
+  color: var(--portal-heading);
   font:
     400 23px/1.18 "DM Serif Display",
     Georgia,
@@ -142,7 +114,7 @@
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
-  color: #7d8a82;
+  color: var(--portal-muted);
   font-size: 11px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -154,7 +126,7 @@
   gap: 14px;
   padding-top: 17px;
   border-top: 1px solid rgba(124, 144, 132, 0.17);
-  color: #78877e;
+  color: var(--portal-muted);
   font-size: 10px;
 }
 
@@ -179,7 +151,7 @@
 .course-lessons-heading span,
 .classroom-reading-head > span,
 .classroom-course-card > .ql-content > span {
-  color: #d1745a;
+  color: var(--portal-accent);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -188,7 +160,7 @@
 .courses-section-heading h2,
 .course-lessons-heading h2 {
   margin: 6px 0 0;
-  color: #344c45;
+  color: var(--portal-heading);
   font:
     400 23px/1.15 "DM Serif Display",
     Georgia,
@@ -198,7 +170,7 @@
 .courses-section-heading p,
 .course-lessons-heading p {
   margin: 0 0 2px;
-  color: #87928a;
+  color: var(--portal-muted);
   font-size: 10px;
 }
 
@@ -207,14 +179,14 @@
 .dark-mode .classroom-reading-head h2,
 .dark-mode .courses-section-heading h2,
 .dark-mode .course-lessons-heading h2 {
-  color: #e8eee8;
+  color: var(--portal-heading);
 }
 
 .dark-mode .course-card-body p,
 .dark-mode .course-card-meta,
 .dark-mode .courses-section-heading p,
 .dark-mode .course-lessons-heading p {
-  color: #9db1a7;
+  color: var(--portal-muted);
 }
 
 .courses-state,
@@ -235,7 +207,7 @@
 .courses-empty p {
   max-width: 480px;
   margin: 0;
-  color: #7f8d84;
+  color: var(--portal-muted);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -243,7 +215,7 @@
 .courses-state b,
 .courses-empty h2 {
   margin: 0;
-  color: #344c45;
+  color: var(--portal-heading);
   font:
     400 23px/1.2 "DM Serif Display",
     Georgia,
@@ -257,12 +229,12 @@
 
 .dark-mode .courses-state b,
 .dark-mode .courses-empty h2 {
-  color: #e8eee8;
+  color: var(--portal-heading);
 }
 
 .dark-mode .courses-state p,
 .dark-mode .courses-empty p {
-  color: #9db1a7;
+  color: var(--portal-muted);
 }
 
 .courses-state.is-error {
@@ -302,13 +274,13 @@
 .course-overview-copy p {
   max-width: 720px;
   margin: 0;
-  color: #7d8a82;
+  color: var(--portal-muted);
   font-size: 12px;
   line-height: 1.65;
 }
 
 .dark-mode .course-overview-copy p {
-  color: #9db1a7;
+  color: var(--portal-muted);
 }
 
 .course-overview-stats {
@@ -324,7 +296,7 @@
 }
 
 .course-overview-stats b {
-  color: #d36f54;
+  color: var(--portal-accent);
   font:
     400 27px/1 "DM Serif Display",
     Georgia,
@@ -332,7 +304,7 @@
 }
 
 .course-overview-stats span {
-  color: #7f8d84;
+  color: var(--portal-muted);
   font-size: 9px;
 }
 
@@ -387,7 +359,7 @@
 
 .lesson-copy small {
   overflow: hidden;
-  color: #cf7158;
+  color: var(--portal-accent);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -398,7 +370,7 @@
 
 .lesson-copy b {
   margin-top: 10px;
-  color: #344c45;
+  color: var(--portal-heading);
   font:
     400 19px/1.25 "DM Serif Display",
     Georgia,
@@ -407,7 +379,7 @@
 
 .lesson-copy em {
   margin-top: 10px;
-  color: #87948c;
+  color: var(--portal-muted);
   font-size: 9px;
   font-style: normal;
 }
@@ -415,11 +387,11 @@
 .lesson-list-glass > .ql-content > svg {
   flex: 0 0 auto;
   margin: 6px 0 0 auto;
-  color: #9da9a1;
+  color: var(--portal-muted);
 }
 
 .dark-mode .lesson-copy b {
-  color: #e8eee8;
+  color: var(--portal-heading);
 }
 
 .dark-mode .lesson-number {
@@ -432,7 +404,7 @@
   flex-wrap: wrap;
   gap: 9px 18px;
   margin: 3px 0 14px;
-  color: #87948c;
+  color: var(--portal-muted);
   font-size: 10px;
 }
 
@@ -475,13 +447,13 @@
 }
 
 .classroom-video-link b {
-  color: #344c45;
+  color: var(--portal-heading);
   font-size: 12px;
 }
 
 .classroom-video-link p {
   margin: 3px 0 0;
-  color: #87948c;
+  color: var(--portal-muted);
   font-size: 10px;
 }
 
@@ -489,14 +461,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #c9644c;
+  color: var(--portal-heading);
   font-size: 10px;
   font-weight: 700;
   text-decoration: none;
 }
 
 .dark-mode .classroom-video-link b {
-  color: #e8eee8;
+  color: var(--portal-heading);
 }
 
 .classroom-layout {
@@ -524,9 +496,9 @@
 
 .classroom-rich-text {
   padding-top: 18px;
-  color: #40554c;
-  font-size: 13px;
-  line-height: 1.85;
+  color: var(--portal-ink);
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 
@@ -539,7 +511,7 @@
 .classroom-rich-text h3,
 .classroom-rich-text h4 {
   margin: 1.35em 0 0.55em;
-  color: #304940;
+  color: var(--portal-heading);
   font:
     400 23px/1.25 "DM Serif Display",
     Georgia,
@@ -551,11 +523,26 @@
 }
 
 .classroom-rich-text a {
-  color: #c85e45;
+  color: var(--portal-heading);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+.classroom-rich-text :is(ul, ol) {
+  margin: 0.8em 0;
+  padding-inline-start: 1.6em;
+}
+.classroom-rich-text ul { list-style: disc; }
+.classroom-rich-text ol { list-style: decimal; }
+.classroom-rich-text li + li { margin-top: 0.35em; }
+.classroom-rich-text pre {
+  overflow-x: auto;
+  margin: 1em 0;
+  padding: 14px;
+  border: 1px solid var(--portal-border);
+  border-radius: 8px;
+  background: var(--portal-canvas);
+}
 .classroom-rich-text img {
   max-width: 100%;
   height: auto;
@@ -574,14 +561,14 @@
 }
 
 .dark-mode .classroom-rich-text {
-  color: #c2d2c9;
+  color: var(--portal-ink);
 }
 
 .dark-mode .classroom-rich-text h1,
 .dark-mode .classroom-rich-text h2,
 .dark-mode .classroom-rich-text h3,
 .dark-mode .classroom-rich-text h4 {
-  color: #e8eee8;
+  color: var(--portal-heading);
 }
 
 .classroom-content-missing,
@@ -619,7 +606,7 @@
 }
 
 .dark-mode .classroom-content-missing p {
-  color: #9db1a7;
+  color: var(--portal-muted);
 }
 
 .classroom-aside {
@@ -638,7 +625,7 @@
 
 .classroom-course-card > .ql-content > b,
 .classroom-practice-card > .ql-content > b {
-  color: #344c45;
+  color: var(--portal-heading);
   font:
     400 19px/1.25 "DM Serif Display",
     Georgia,
@@ -647,7 +634,7 @@
 
 .dark-mode .classroom-course-card > .ql-content > b,
 .dark-mode .classroom-practice-card > .ql-content > b {
-  color: #e8eee8;
+  color: var(--portal-heading);
 }
 
 .classroom-course-card p,
@@ -660,7 +647,7 @@
 
 .dark-mode .classroom-course-card p,
 .dark-mode .classroom-practice-card p {
-  color: #9db1a7;
+  color: var(--portal-muted);
 }
 
 .classroom-sequence {
@@ -679,7 +666,7 @@
 }
 
 .dark-mode .classroom-sequence > span {
-  color: #9db1a7;
+  color: var(--portal-muted);
 }
 
 @media (max-width: 1050px) {

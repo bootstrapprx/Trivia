@@ -360,12 +360,21 @@ export function Shell({
         </QuickLiquidSurface>
 
         <div className="new-content-area">
-          <p className="mb-3 text-sm">
-            Questões de concurso fornecidas por{" "}
-            <a className="underline" href="https://qapi.otunac.com/">
-              QAPI
-            </a>
-          </p>
+          {[
+            "questions",
+            "randomQuestions",
+            "mock",
+            "generator",
+            "review",
+            "notebook",
+            "professor",
+            "community",
+          ].includes(active) && (
+            <p className="question-source">
+              Questões de concurso fornecidas por{" "}
+              <a href="https://qapi.otunac.com/">QAPI</a>
+            </p>
+          )}
           {children}
         </div>
       </main>

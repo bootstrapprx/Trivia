@@ -1,3 +1,4 @@
+import { QuestionText } from "@/components/QuestionText";
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -254,20 +255,20 @@ export function RandomQuestionsView({ layer }: { layer: LearningLayer }) {
         <article className="rq-card" aria-labelledby="rq-question-title">
           <div className="rq-meta"><span>{subjectName}</span><span>{question.board || "Banco"} · {question.difficulty}</span></div>
           <small className="rq-topic">{question.topic || "Questão"}</small>
-          <h2 id="rq-question-title">{question.prompt}</h2>
+          <h2 id="rq-question-title"><QuestionText text={question.prompt} /></h2>
           <div className="rq-answers" role="group" aria-label="Alternativas">
             {question.options.map((option, index) => {
               const chosen = selectedAnswer === index;
               const correct = selectedAnswer !== undefined && index === question.answer;
               return <button key={`${question.id}-${index}`} type="button" disabled={selectedAnswer !== undefined || Boolean(eliminated[question.id]?.includes(index))} aria-pressed={chosen} className={`${correct ? "correct" : ""} ${chosen && !correct ? "wrong" : ""} ${eliminated[question.id]?.includes(index) ? "eliminated" : ""}`} onClick={() => answer(index)}>
-                <i>{String.fromCharCode(65 + index)}</i><span>{option}</span>{correct && <Check size={17} aria-label="Resposta correta" />}
+                <i>{String.fromCharCode(65 + index)}</i><QuestionText text={option} />{correct && <Check size={17} aria-label="Resposta correta" />}
               </button>;
             })}
           </div>
           {selectedAnswer !== undefined && <div className={`rq-explanation ${selectedAnswer === question.answer ? "right" : "wrong"}`} role="status">
             <strong>{selectedAnswer === question.answer ? "Você acertou!" : "Resposta incorreta."}</strong>
-            <p><b>Resposta correta:</b> {question.options[question.answer]}</p>
-            {question.explanation && <p>{question.explanation}</p>}
+            <p><b>Resposta correta:</b> <QuestionText text={question.options[question.answer]} /></p>
+            {question.explanation && <p><QuestionText text={question.explanation} /></p>}
             {protectedMode ? <p className="rq-local"><LockKeyhole size={14} /> Resposta somente local; nada foi registrado.</p> : status[question.id] === "pending" ? <p>Salvando seu desempenho…</p> : status[question.id] === "saved" ? <p>Resposta registrada no seu histórico de desempenho.</p> : status[question.id] === "error" ? <p role="alert">Não foi possível salvar o desempenho. Tente novamente mais tarde.</p> : null}
           </div>}
           {hints[question.id] && <p className="rq-hint" role="status">{hints[question.id]}</p>}

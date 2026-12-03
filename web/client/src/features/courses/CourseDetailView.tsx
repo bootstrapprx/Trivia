@@ -140,7 +140,6 @@ export function CourseDetailView({
                   <QuickLiquidSurface
                     className="lesson-list-glass"
                     dark={dark}
-                    interactive
                   >
                     <span className="lesson-number">
                       {String(index + 1).padStart(2, "0")}

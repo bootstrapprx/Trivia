@@ -86,7 +86,6 @@ export function CourseCatalogView({
                 <QuickLiquidSurface
                   className="course-card-glass"
                   dark={dark}
-                  interactive
                 >
                   <div className="course-card-topline">
                     <span className="course-index">

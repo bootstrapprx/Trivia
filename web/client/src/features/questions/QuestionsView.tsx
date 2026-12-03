@@ -1,3 +1,4 @@
+import { QuestionText } from "@/components/QuestionText";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -243,7 +244,7 @@ export function QuestionsView({
                   {q?.difficulty}
                 </small>
               </div>
-              <h2>{q?.prompt}</h2>
+              <h2><QuestionText text={q?.prompt ?? ""} /></h2>
               <div className="answers">
                 {q?.options.map((option: string, i: number) => (
                   <button
@@ -254,7 +255,7 @@ export function QuestionsView({
                     onClick={() => submitAnswer(i)}
                   >
                     <i>{String.fromCharCode(65 + i)}</i>
-                    <span>{option}</span>
+                    <QuestionText text={option} />
                     {answered !== null && i === q.answer && <Check size={17} />}
                   </button>
                 ))}
@@ -266,7 +267,7 @@ export function QuestionsView({
                   <b>
                     {answered === q.answer ? "Você acertou." : "Vale revisar."}
                   </b>
-                  <p>{q.explanation}</p>
+                  <p><QuestionText text={q.explanation} /></p>
                   {saveStatus[q.id]?.status === "pending" && (
                     <p>Salvando sua resposta...</p>
                   )}

@@ -11,19 +11,19 @@
 
 .index-top {
   padding:20px;
-  border-bottom:1px solid #dcddd5;
+  border-bottom:1px solid var(--portal-border);
 }
 
 .index-top b {
   display:block;
-  color:#2e443e;
+  color:var(--portal-heading);
   font-family:'DM Serif Display',serif;
   font-size:26px;
   font-weight:400;
 }
 
 .index-top span {
-  color:#929b93;
+  color:var(--portal-muted);
   font-size:10px;
 }
 
@@ -32,26 +32,26 @@
   display:block;
   padding:16px 20px;
   border:0;
-  border-bottom:1px solid #e5e5dd;
+  border-bottom:1px solid var(--portal-border);
   background:transparent;
   text-align:left;
 }
 
 .question-index button.selected {
-  background:#fff0e8;
+  background:var(--practice-hover);
   border-left:3px solid var(--portal-accent);
 }
 
 .question-index small,.question-index b { display:block; }
 
 .question-index small {
-  color:#9a9f97;
+  color:var(--portal-muted);
   font-size:9px;
 }
 
 .question-index b {
   margin-top:6px;
-  color:#3b4d47;
+  color:var(--portal-ink);
   font-size:11px;
 }
 
@@ -69,15 +69,15 @@
 
 .paper-meta span {
   padding:6px 8px;
-  color:#418a76;
-  background:#e5f0eb;
+  color:var(--practice-success);
+  background:var(--practice-success-bg);
   border-radius:3px;
   font-size:9px;
   font-weight:700;
 }
 
 .paper-meta small {
-  color:#a0a69f;
+  color:var(--portal-muted);
   font-size:9px;
   letter-spacing:.08em;
 }
@@ -85,7 +85,7 @@
 .question-paper h2 {
   max-width:650px;
   margin:28px 0;
-  color:#2c423c;
+  color:var(--portal-ink);
   font-family:'DM Serif Display',serif;
   font-size:26px;
   font-weight:400;
@@ -103,15 +103,15 @@
   align-items:center;
   gap:11px;
   padding:12px;
-  border:1px solid #dedfd8;
+  border:1px solid var(--portal-border);
   border-radius:4px;
-  color:#4f6059;
-  background:#fff;
+  color:var(--portal-ink);
+  background:var(--practice-choice);
   text-align:left;
   font-size:12px;
 }
 
-.answers button:hover { border-color:#83ad9e; }
+.answers button:hover { border-color:var(--portal-heading); }
 
 .answers button i {
   width:24px;
@@ -119,8 +119,8 @@
   display:grid;
   place-items:center;
   border-radius:4px;
-  color:#7d8982;
-  background:#f0f0ea;
+  color:var(--portal-ink);
+  background:var(--portal-canvas);
   font-size:10px;
   font-style:normal;
   font-weight:700;
@@ -128,39 +128,39 @@
 
 .answers button svg {
   margin-left:auto;
-  color:#3d917a;
+  color:var(--practice-success);
 }
 
 .answers button.correct {
-  border-color:#9ccdb7;
-  background:#e8f4ee;
+  border-color:var(--practice-success);
+  background:var(--practice-success-bg);
 }
 
 .answers button.wrong {
-  border-color:#eab4a4;
-  background:#fff0e9;
+  border-color:var(--practice-danger);
+  background:var(--practice-danger-bg);
 }
 
 .answer-note {
   margin-top:18px;
   padding:14px;
-  border-left:3px solid #42937c;
-  background:#edf7f1;
+  border-left:3px solid var(--practice-success);
+  background:var(--practice-success-bg);
 }
 
 .answer-note.wrong-note {
-  border-color:#e27659;
-  background:#fff1eb;
+  border-color:var(--practice-danger);
+  background:var(--practice-danger-bg);
 }
 
 .answer-note b {
-  color:#3e816f;
+  color:var(--portal-heading);
   font-size:12px;
 }
 
 .answer-note p {
   margin:7px 0;
-  color:#71827a;
+  color:var(--portal-ink);
   font-size:11px;
   line-height:1.5;
 }
@@ -182,8 +182,8 @@
   gap:17px;
   margin-top:28px;
   padding-top:14px;
-  border-top:1px solid #e1e2da;
-  color:#9da59e;
+  border-top:1px solid var(--portal-border);
+  color:var(--portal-muted);
   font-size:9px;
 }
 
@@ -196,7 +196,7 @@
 .question-comments {
   margin-top:22px;
   padding-top:18px;
-  border-top:1px solid #e0e1d9;
+  border-top:1px solid var(--portal-border);
 }
 
 .question-comments .section-head { margin-bottom:12px; }
@@ -204,19 +204,19 @@
 .question-comments .section-head h3 {
   margin:4px 0;
   font:400 22px 'DM Serif Display',serif;
-  color:#2e473f;
+  color:var(--portal-heading);
 }
 
 .question-comments .section-head>span {
-  color:#929c95;
+  color:var(--portal-muted);
   font-size:10px;
 }
 
 .question-comments p {
   padding:10px 12px;
   margin:7px 0;
-  background:#f3f1e9;
-  color:#5d6d65;
+  background:var(--portal-canvas);
+  color:var(--portal-ink);
   font-size:11px;
 }
 
@@ -235,14 +235,14 @@
 .comment-form input {
   flex:1;
   padding:11px;
-  border:1px solid #d7dad1;
-  background:#fff;
+  border:1px solid var(--portal-border);
+  background:var(--practice-choice);
   font-size:11px;
 }
 
 .comment-form button {
   width:42px;
   border:0;
-  color:#fff;
+  color:var(--portal-surface);
   background:var(--portal-heading);
 }

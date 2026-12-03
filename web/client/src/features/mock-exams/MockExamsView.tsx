@@ -1,3 +1,4 @@
+import { QuestionText } from "@/components/QuestionText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -355,7 +356,7 @@ export function MockExamsView({
                   {currentQuestion.topic}
                 </small>
               </div>
-              <p>{currentQuestion.prompt}</p>
+              <p><QuestionText text={currentQuestion.prompt} /></p>
               {currentQuestion.options.map((option, index) => (
                 <button
                   key={`${currentQuestion.id}-${index}`}
@@ -370,7 +371,7 @@ export function MockExamsView({
                   }
                 >
                   <i>{String.fromCharCode(65 + index)}</i>
-                  {option}
+                  <QuestionText text={option} />
                   {currentAnswer === index && <Check size={16} />}
                 </button>
               ))}
