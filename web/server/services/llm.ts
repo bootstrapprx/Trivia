@@ -218,7 +218,9 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-export function resolveOpenAIEndpoint(baseUrl = ENV.openaiBaseUrl): string {
+export function resolveOpenAIEndpoint(
+  baseUrl = ENV.omnirouteEnabled ? ENV.omnirouteBaseUrl : ENV.openaiBaseUrl
+): string {
   const base = baseUrl.trim().replace(/\/+$/, "");
   return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
 }
@@ -227,8 +229,11 @@ export function tokenLimitField(model?: string) {
   return model?.startsWith("gpt-5") ? "max_completion_tokens" : "max_tokens";
 }
 
-export function requireOpenAIKey(apiKey = ENV.openaiApiKey): string {
+export function requireOpenAIKey(
+  apiKey = ENV.omnirouteEnabled ? ENV.omnirouteApiKey : ENV.openaiApiKey
+): string {
   if (!apiKey) {
+    if (ENV.omnirouteEnabled) return "";
     throw new Error("OPENAI_API_KEY is required to use the tutor.");
   }
   return apiKey;
@@ -373,6 +378,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (model) {
     payload.model = model;
+  } else if (ENV.omnirouteEnabled && ENV.omnirouteModel) {
+    payload.model = ENV.omnirouteModel;
   }
 
   if (tools && tools.length > 0) {
@@ -410,12 +417,16 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+  };
+  if (apiKey) {
+    headers.authorization = `Bearer ${apiKey}`;
+  }
+
   const response = await fetchWithBackoff(resolveOpenAIEndpoint(), {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
-    },
+    headers,
     body: JSON.stringify(payload),
   });
 

@@ -50,6 +50,13 @@ export const ENV = {
   openaiApiKey: process.env.OPENAI_API_KEY?.trim() ?? "",
   openaiBaseUrl:
     process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1",
+  omnirouteEnabled:
+    process.env.OMNIROUTE_ENABLED === "true" ||
+    process.env.OMNIROUTE_ENABLED === "1",
+  omnirouteBaseUrl:
+    process.env.OMNIROUTE_BASE_URL?.trim() || "http://127.0.0.1:20128/v1",
+  omnirouteApiKey: process.env.OMNIROUTE_API_KEY?.trim() ?? "",
+  omnirouteModel: process.env.OMNIROUTE_MODEL?.trim() ?? "",
   frappeLmsBaseUrl: process.env.FRAPPE_LMS_BASE_URL ?? "https://kodoo.online",
   frappeLmsApiKey: process.env.FRAPPE_LMS_API_KEY ?? "",
   frappeLmsApiSecret: process.env.FRAPPE_LMS_API_SECRET ?? "",
