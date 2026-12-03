@@ -82,6 +82,8 @@ type FrappeQuestion = {
   trivia_ai_difficulty_label?: string;
   trivia_general_explanation?: string;
   trivia_texto_apoio?: string;
+  trivia_orgao?: string;
+  trivia_specific_only?: number | boolean | string;
   supporting_text?: string;
   supportingText?: string;
 };
@@ -346,6 +348,8 @@ export async function fetchTriviaFromFrappe(
       ).trim();
       return {
         board: row.trivia_banca?.trim() || "Concurso público",
+        organization: row.trivia_orgao?.trim() || undefined,
+        isSpecific: Boolean(Number(row.trivia_specific_only || 0)),
         subject: row.trivia_materia?.trim() || "Conhecimentos gerais",
         topic: row.trivia_assunto?.trim() || "Conteúdo geral",
         difficulty,

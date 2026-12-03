@@ -162,6 +162,13 @@
       "when": 1796320201941,
       "tag": "0022_question_supporting_text",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1796320898316,
+      "tag": "0023_question_specific_scope",
+      "breakpoints": true
     }
   ]
 }

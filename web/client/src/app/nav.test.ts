@@ -15,4 +15,14 @@ describe("random questions route", () => {
       )
     ).toBe(true);
   });
+
+  it("maps and shows the specific-by-organization section in study navigation", () => {
+    expect(pathForView("specificQuestions")).toBe("/especificas-por-orgao");
+    expect(viewFromPath("/especificas-por-orgao")).toBe("specificQuestions");
+    expect(
+      visibleNavGroups("student").flatMap(group => group.items).some(item =>
+        item.id === "specificQuestions" && item.label === "Específicas por órgão"
+      )
+    ).toBe(true);
+  });
 });

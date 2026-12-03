@@ -4,6 +4,7 @@ export type View =
   | "courses"
   | "questions"
   | "randomQuestions"
+  | "specificQuestions"
   | "mock"
   | "review"
   | "tutor"

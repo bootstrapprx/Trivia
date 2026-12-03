@@ -2,6 +2,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Building2,
   CircleHelp,
   Clock3,
   FileText,
@@ -37,6 +38,7 @@ export const VIEW_ROUTES: Record<View, string> = {
   courses: "/cursos",
   questions: "/questoes",
   randomQuestions: "/questoes-aleatorias",
+  specificQuestions: "/especificas-por-orgao",
   mock: "/simulados",
   generator: "/montar-simulado",
   review: "/revisar",
@@ -99,6 +101,12 @@ export const NAV_GROUPS: NavGroup[] = [
         path: VIEW_ROUTES.randomQuestions,
         label: "Perguntas aleatórias",
         icon: Sparkles,
+      },
+      {
+        id: "specificQuestions",
+        path: VIEW_ROUTES.specificQuestions,
+        label: "Específicas por órgão",
+        icon: Building2,
       },
       { id: "mock", path: VIEW_ROUTES.mock, label: "Simulados", icon: Timer },
       {

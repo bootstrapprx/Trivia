@@ -25,6 +25,8 @@ export const contentRouter = router({
           subjectId: z.number().optional(),
           board: z.string().optional(),
           difficulty: difficultySchema.optional(),
+          specificOnly: z.boolean().optional(),
+          organization: z.string().optional(),
         })
         .optional()
     )

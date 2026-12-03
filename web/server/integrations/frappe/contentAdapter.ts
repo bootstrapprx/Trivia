@@ -23,6 +23,8 @@ export type NormalizedImport = {
   }>;
   questions: Array<{
     board: string;
+    organization?: string;
+    isSpecific?: boolean;
     subject: string;
     topic: string;
     difficulty: "Básica" | "Intermediária" | "Avançada";
@@ -196,8 +198,25 @@ export function normalizeContent(payload: unknown): NormalizedImport {
         asText(
           row.explanation || row.justification || row.trivia_explanation
         ) || rawExplanations.join(" ");
+      const rawSpecific =
+        row.isSpecific ??
+        row.is_specific ??
+        row.specificOnly ??
+        row.specific_only ??
+        row.trivia_specific_only ??
+        row.especifica;
+      const isSpecific =
+        rawSpecific === true ||
+        rawSpecific === 1 ||
+        rawSpecific === "1" ||
+        rawSpecific === "true";
       return {
         board: asText(row.board || row.banca || row.trivia_board, "Importada"),
+        organization:
+          asText(
+            row.organization || row.orgao || row.trivia_orgao
+          ) || undefined,
+        isSpecific,
         subject: asText(
           row.subject || row.discipline || row.disciplina || row.trivia_subject,
           "Conhecimentos gerais"

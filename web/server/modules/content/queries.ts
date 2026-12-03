@@ -247,6 +247,8 @@ export async function importEducationalContent(content: NormalizedImport) {
         : undefined;
     const questionValues = {
       board: question.board,
+      organization: question.organization || null,
+      isSpecific: question.isSpecific ? 1 : 0,
       subjectId,
       topic: question.topic,
       difficulty: question.difficulty,

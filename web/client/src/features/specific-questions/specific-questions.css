@@ -1,0 +1,71 @@
+.specific-questions-page {
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.sq-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.sq-filter-field {
+  display: grid;
+  gap: 4px;
+}
+
+.sq-filter-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+
+.sq-filter-field input,
+.sq-filter-field select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--portal-border);
+  background: var(--portal-surface);
+  color: var(--portal-ink);
+  font-size: 12.5px;
+}
+
+.sq-filter-field input:focus-visible,
+.sq-filter-field select:focus-visible {
+  outline: 2px solid var(--portal-heading);
+  outline-offset: 1px;
+}
+
+.sq-org-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--portal-heading) 40%, var(--portal-border));
+  background: color-mix(in srgb, var(--portal-heading) 10%, var(--portal-surface));
+  color: var(--portal-heading);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.sq-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 780px) {
+  .sq-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .sq-filters {
+    grid-template-columns: 1fr;
+  }
+}

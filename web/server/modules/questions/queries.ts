@@ -13,20 +13,27 @@ export async function listQuestions(
     subjectId?: number;
     board?: string;
     difficulty?: "Básica" | "Intermediária" | "Avançada";
+    specificOnly?: boolean;
+    organization?: string;
   } = {}
 ): Promise<Question[]> {
   const db = await getDb();
   if (!db) return [];
-  const conditions = [];
+  const conditions = [
+    eq(questions.isSpecific, filters.specificOnly ? 1 : 0),
+  ];
   if (filters.subjectId)
     conditions.push(eq(questions.subjectId, filters.subjectId));
   if (filters.board) conditions.push(eq(questions.board, filters.board));
   if (filters.difficulty)
     conditions.push(eq(questions.difficulty, filters.difficulty));
-  const query = db.select().from(questions);
-  return (conditions.length ? query.where(and(...conditions)) : query).orderBy(
-    asc(questions.id)
-  );
+  if (filters.organization)
+    conditions.push(eq(questions.organization, filters.organization));
+  return db
+    .select()
+    .from(questions)
+    .where(and(...conditions))
+    .orderBy(asc(questions.id));
 }
 
 export async function generateExamQuestions(
@@ -43,7 +50,7 @@ export async function generateExamQuestions(
         .where(inArray(subjects.name, subjectNames))
     : [];
   if (subjectNames.length && subjectRows.length === 0) return [];
-  const filters = [eq(questions.board, board)];
+  const filters = [eq(questions.board, board), eq(questions.isSpecific, 0)];
   if (subjectRows.length) {
     filters.push(
       inArray(
