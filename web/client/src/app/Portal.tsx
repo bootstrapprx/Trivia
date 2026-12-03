@@ -197,7 +197,9 @@ export function Portal({
         {active === "questions" && (
           <QuestionsView onChange={handleViewChange} layer={layer} />
         )}
-        {active === "randomQuestions" && <RandomQuestionsView layer={layer} />}
+        {active === "randomQuestions" && (
+          <RandomQuestionsView layer={layer} onChange={handleViewChange} />
+        )}
         {active === "mock" && (
           <MockExamsView
             layer={layer}

@@ -26,6 +26,7 @@ export type NormalizedImport = {
     subject: string;
     topic: string;
     difficulty: "Básica" | "Intermediária" | "Avançada";
+    supportingText?: string;
     prompt: string;
     options: string[];
     answerIndex: number;
@@ -208,6 +209,15 @@ export function normalizeContent(payload: unknown): NormalizedImport {
         difficulty: difficulty(
           row.difficulty || row.nivel || row.trivia_difficulty
         ),
+        supportingText:
+          asText(
+            row.supportingText ||
+              row.supporting_text ||
+              row.texto_apoio ||
+              row.textoApoio ||
+              row.passage ||
+              row.baseText
+          ) || undefined,
         prompt,
         options,
         answerIndex: Math.max(

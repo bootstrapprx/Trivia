@@ -81,7 +81,44 @@ type FrappeQuestion = {
   trivia_editorial_difficulty?: string;
   trivia_ai_difficulty_label?: string;
   trivia_general_explanation?: string;
+  trivia_texto_apoio?: string;
+  supporting_text?: string;
+  supportingText?: string;
 };
+
+const supportingPassagePattern =
+  /<div\s+class=["'][^"']*trivia-supporting-passage[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*(?:<hr\s*\/?>)?\s*/i;
+
+function stripHtmlToReadableText(value: string): string {
+  return value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|blockquote|h[1-6])>/gi, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function splitEmbeddedSupportingText(rawQuestion: string): {
+  supportingText?: string;
+  prompt: string;
+} {
+  const match = rawQuestion.match(supportingPassagePattern);
+  if (!match) return { prompt: rawQuestion };
+  const extracted = stripHtmlToReadableText(match[1])
+    .replace(/^Texto de apoio\s*/i, "")
+    .trim();
+  const prompt = rawQuestion.replace(supportingPassagePattern, "").trim();
+  return {
+    supportingText: extracted || undefined,
+    prompt: prompt || rawQuestion,
+  };
+}
 
 const questionFields = [
   "name",
@@ -300,12 +337,20 @@ export async function fetchTriviaFromFrappe(
         : rawDifficulty.includes("inter") || rawDifficulty.includes("med")
           ? ("Intermediária" as const)
           : ("Básica" as const);
+      const { supportingText: embeddedSupport, prompt } =
+        splitEmbeddedSupportingText(row.question);
+      const explicitSupport = (
+        row.supportingText ||
+        row.supporting_text ||
+        ""
+      ).trim();
       return {
         board: row.trivia_banca?.trim() || "Concurso público",
         subject: row.trivia_materia?.trim() || "Conhecimentos gerais",
         topic: row.trivia_assunto?.trim() || "Conteúdo geral",
         difficulty,
-        prompt: row.question,
+        supportingText: explicitSupport || embeddedSupport || undefined,
+        prompt,
         options,
         answerIndex: correctAnswerIndices[0],
         explanation:

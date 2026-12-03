@@ -250,6 +250,7 @@ export async function importEducationalContent(content: NormalizedImport) {
       subjectId,
       topic: question.topic,
       difficulty: question.difficulty,
+      supportingText: question.supportingText || null,
       prompt: question.prompt,
       options: JSON.stringify(question.options),
       answerIndex: question.answerIndex,
