@@ -5,12 +5,16 @@ import {
   GraduationCap,
   RefreshCw,
 } from "lucide-react";
-import { useLocation } from "wouter";
+import type { inferRouterOutputs } from "@trpc/server";
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { groupCourseVersions } from "@shared/courseVersions";
 import type { LearningLayer } from "@/app/types";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { QuickLiquidSurface } from "@/components/QuickLiquidSurface";
 import { trpc } from "@/lib/trpc";
+import type { AppRouter } from "../../../../server/routers";
 
 function formatDuration(minutes: number | null) {
   if (minutes === null || minutes <= 0) return "Duração não informada";
@@ -19,6 +23,85 @@ function formatDuration(minutes: number | null) {
   if (hours && remaining) return `${hours} h ${remaining} min`;
   if (hours) return `${hours} h`;
   return `${remaining} min`;
+}
+
+type CourseTheme = ReturnType<
+  typeof groupCourseVersions<CourseCatalogEntry>
+>[number];
+type CourseCatalogEntry =
+  inferRouterOutputs<AppRouter>["content"]["courseCatalog"][number];
+
+function CourseThemeCard({
+  theme,
+  dark,
+}: {
+  theme: CourseTheme;
+  dark: boolean;
+}) {
+  const [selectedId, setSelectedId] = useState(theme.defaultCourse.id);
+  const course =
+    theme.variants.find(variant => variant.id === selectedId) ??
+    theme.defaultCourse;
+
+  return (
+    <article>
+      <QuickLiquidSurface className="course-card-glass" dark={dark}>
+        <div className="course-card-topline">
+          <span className="course-exam">{course.exam}</span>
+        </div>
+        <div className="course-card-body">
+          <span className="course-icon" aria-hidden="true">
+            <GraduationCap size={18} />
+          </span>
+          <h3>{theme.title}</h3>
+          <p>
+            {course.description || "Conteúdo publicado pela equipe pedagógica."}
+          </p>
+        </div>
+        {theme.variants.length > 1 ? (
+          <label className="course-version-select">
+            <span>Profundidade</span>
+            <select
+              value={course.id}
+              onChange={event => setSelectedId(Number(event.target.value))}
+              aria-label={`Profundidade de ${theme.title}`}
+            >
+              {theme.variants.map(variant => (
+                <option key={variant.id} value={variant.id}>
+                  {variant.courseDepth}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : course.courseDepth ? (
+          <p className="course-exam">Profundidade {course.courseDepth}</p>
+        ) : null}
+        <div className="course-card-meta">
+          <span>
+            <BookOpen size={13} /> {course.moduleCount}{" "}
+            {course.moduleCount === 1 ? "aula" : "aulas"}
+          </span>
+          <span>
+            <Clock3 size={13} /> {formatDuration(course.durationMinutes)}
+          </span>
+        </div>
+        {course.completedLessons > 0 && (
+          <p>
+            {course.completedLessons} de {course.moduleCount} aulas concluídas
+            na agenda
+          </p>
+        )}
+        <Button variant="outline" asChild className="course-open-link">
+          <Link
+            href={`/cursos/${course.id}`}
+            aria-label={`Abrir ${theme.title}${course.courseDepth ? `, versão ${course.courseDepth}` : ""}`}
+          >
+            Abrir curso <ChevronRight size={17} aria-hidden="true" />
+          </Link>
+        </Button>
+      </QuickLiquidSurface>
+    </article>
+  );
 }
 
 export function CourseCatalogView({
@@ -30,7 +113,7 @@ export function CourseCatalogView({
 }) {
   const [, setLocation] = useLocation();
   const catalog = trpc.content.courseCatalog.useQuery({ layer });
-  const courses = catalog.data ?? [];
+  const themes = groupCourseVersions(catalog.data ?? []);
 
   return (
     <div className="new-page courses-page">
@@ -62,66 +145,27 @@ export function CourseCatalogView({
         </div>
       )}
 
-      {!catalog.isLoading && !catalog.isError && courses.length > 0 && (
+      {!catalog.isLoading && !catalog.isError && themes.length > 0 && (
         <>
           <div className="courses-section-heading">
             <div>
               <span>CAMADA {layer.toUpperCase()}</span>
               <h2>
-                {courses.length} {courses.length === 1 ? "curso" : "cursos"}{" "}
+                {themes.length} {themes.length === 1 ? "tema" : "temas"}{" "}
                 disponíveis
               </h2>
             </div>
             <p>Abra um curso para ver a sequência completa de aulas.</p>
           </div>
           <div className="course-grid">
-            {courses.map((course, index) => (
-              <button
-                key={course.id}
-                type="button"
-                className="course-card-button"
-                onClick={() => setLocation(`/cursos/${course.id}`)}
-                aria-label={`Abrir curso ${course.title}`}
-              >
-                <QuickLiquidSurface
-                  className="course-card-glass"
-                  dark={dark}
-                >
-                  <div className="course-card-topline">
-                    <span className="course-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="course-exam">{course.exam}</span>
-                    <ChevronRight size={17} />
-                  </div>
-                  <div className="course-card-body">
-                    <span className="course-icon">
-                      <GraduationCap size={18} />
-                    </span>
-                    <h3>{course.title}</h3>
-                    <p>
-                      {course.description ||
-                        "Conteúdo publicado pela equipe pedagógica."}
-                    </p>
-                  </div>
-                  <div className="course-card-meta">
-                    <span>
-                      <BookOpen size={13} /> {course.moduleCount}{" "}
-                      {course.moduleCount === 1 ? "aula" : "aulas"}
-                    </span>
-                    <span>
-                      <Clock3 size={13} />{" "}
-                      {formatDuration(course.durationMinutes)}
-                    </span>
-                  </div>
-                </QuickLiquidSurface>
-              </button>
+            {themes.map(theme => (
+              <CourseThemeCard key={theme.key} theme={theme} dark={dark} />
             ))}
           </div>
         </>
       )}
 
-      {!catalog.isLoading && !catalog.isError && courses.length === 0 && (
+      {!catalog.isLoading && !catalog.isError && themes.length === 0 && (
         <QuickLiquidSurface className="courses-empty" dark={dark}>
           <BookOpen size={22} />
           <h2>Ainda não há cursos nesta camada.</h2>

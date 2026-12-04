@@ -137,3 +137,37 @@ describe("content adapter", () => {
     expect(result.materials?.[0].sourceId).toBe("REC-001:180:v2");
   });
 });
+
+it("normalizes course depth separately from portal layer without exposing methodology", () => {
+  const result = normalizeContent({
+    tracks: [
+      {
+        title: "Controle",
+        source: "frappe-lms",
+        sourceId: "LMS-1",
+        layer: "360",
+        courseDepth: "mais",
+        courseThemeId: "T-1",
+        courseThemeTitle: "Controle externo",
+        courseMethodology: "internal",
+      },
+      {
+        title: "Curso antigo",
+        source: "frappe-lms",
+        sourceId: "LMS-2",
+        layer: "360",
+        courseDepth: "outro",
+      },
+    ],
+  });
+  expect(result.tracks[0]).toMatchObject({
+    sourceId: "LMS-1",
+    layer: "trivia",
+    courseDepth: "mais",
+    courseThemeId: "T-1",
+    courseThemeTitle: "Controle externo",
+  });
+  expect(result.tracks[0]).not.toHaveProperty("courseMethodology");
+  expect(result.tracks[1].courseDepth).toBeUndefined();
+  expect(result.tracks[1].layer).toBe("360");
+});

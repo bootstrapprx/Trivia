@@ -46,7 +46,7 @@ export const contentRouter = router({
     .input(z.object({ layer: z.enum(["180", "trivia", "360"]) }))
     .query(async ({ ctx, input }) => {
       await requireUnlockedLayer(input.layer, ctx.user?.id);
-      return listCourseCatalog(input.layer);
+      return listCourseCatalog(input.layer, ctx.user?.id);
     }),
   courseById: publicProcedure
     .input(z.object({ courseId: z.number().int().positive() }))

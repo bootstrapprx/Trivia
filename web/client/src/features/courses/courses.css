@@ -19,7 +19,6 @@
   margin-top: 20px;
 }
 
-.course-card-button,
 .lesson-list-item {
   min-width: 0;
   padding: 0;
@@ -30,7 +29,6 @@
   text-align: left;
 }
 
-.course-card-button:focus-visible,
 .lesson-list-item:focus-visible {
   outline: 3px solid rgba(221, 105, 78, 0.72);
   outline-offset: 4px;
@@ -46,7 +44,6 @@
     border-color 180ms ease;
 }
 
-.course-card-button:hover .course-card-glass,
 .lesson-list-item:hover .lesson-list-glass {
   transform: translateY(-2px);
   border-color: rgba(220, 108, 81, 0.6);
@@ -59,28 +56,12 @@
   gap: 8px;
 }
 
-.course-card-topline > svg {
-  margin-left: auto;
-  color: var(--portal-muted);
-}
-
-.course-index,
 .course-exam {
   color: var(--portal-accent);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-}
-
-.course-index {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(108, 147, 132, 0.36);
-  border-radius: 50%;
-  letter-spacing: 0;
 }
 
 .course-card-body {
@@ -727,4 +708,25 @@
   .courses-loader {
     animation-duration: 2s;
   }
+}
+
+.course-version-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.course-version-select select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--portal-border);
+  border-radius: 6px;
+  color: var(--portal-ink);
+  background: var(--portal-surface);
+}
+
+.course-open-link {
+  align-self: start;
+  margin-top: 12px;
 }

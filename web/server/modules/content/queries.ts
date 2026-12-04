@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import sanitizeHtml from "sanitize-html";
 import {
   type Module,
@@ -6,6 +6,7 @@ import {
   professorMaterials,
   questions,
   subjects,
+  studyGoals,
   tracks,
 } from "../../../drizzle/schema";
 import { getDb, type LearningLayer } from "../../_core/db";
@@ -24,7 +25,13 @@ export async function getPrimaryTrack(layer: LearningLayer = "trivia") {
   const tcuRows = await db
     .select()
     .from(tracks)
-    .where(and(eq(tracks.exam, "TCU"), eq(tracks.layer, layer)))
+    .where(
+      and(
+        eq(tracks.exam, "TCU"),
+        eq(tracks.layer, layer),
+        eq(tracks.catalogVisible, 1)
+      )
+    )
     .limit(1);
   const track =
     tcuRows[0] ||
@@ -32,7 +39,7 @@ export async function getPrimaryTrack(layer: LearningLayer = "trivia") {
       await db
         .select()
         .from(tracks)
-        .where(eq(tracks.layer, layer))
+        .where(and(eq(tracks.layer, layer), eq(tracks.catalogVisible, 1)))
         .orderBy(asc(tracks.id))
         .limit(1)
     )[0];
@@ -138,7 +145,13 @@ export async function importEducationalContent(content: NormalizedImport) {
 
   let tracksCreated = 0;
   let modulesCreated = 0;
+  const hiddenCourseIds = new Set(content.hiddenCourseSourceIds);
   for (const track of content.tracks) {
+    if (track.source === "frappe-lms" && track.sourceId) {
+      hiddenCourseIds.delete(track.sourceId);
+    }
+    const { courseThemeId, courseThemeTitle, courseDepth } = track;
+    const courseVersion = { courseThemeId, courseThemeTitle, courseDepth };
     const existing =
       track.source && track.sourceId
         ? (
@@ -164,6 +177,8 @@ export async function importEducationalContent(content: NormalizedImport) {
           exam: track.exam || "Concurso público",
           layer: track.layer || "trivia",
           description: track.description || null,
+          catalogVisible: track.source === "frappe-lms" ? 1 : undefined,
+          ...courseVersion,
         })
         .where(eq(tracks.id, trackId));
     } else {
@@ -173,6 +188,7 @@ export async function importEducationalContent(content: NormalizedImport) {
         layer: track.layer || "trivia",
         source: track.source || null,
         sourceId: track.sourceId || null,
+        ...courseVersion,
         description: track.description || null,
       });
       trackId = Number(result[0].insertId);
@@ -188,6 +204,7 @@ export async function importEducationalContent(content: NormalizedImport) {
                 .from(modules)
                 .where(
                   and(
+                    eq(modules.trackId, trackId),
                     eq(modules.source, module.source),
                     eq(modules.sourceId, module.sourceId)
                   )
@@ -199,7 +216,6 @@ export async function importEducationalContent(content: NormalizedImport) {
         await db
           .update(modules)
           .set({
-            trackId,
             subjectId,
             title: module.title,
             type: module.type || "aula",
@@ -225,6 +241,18 @@ export async function importEducationalContent(content: NormalizedImport) {
         modulesCreated += 1;
       }
     }
+  }
+
+  if (hiddenCourseIds.size > 0) {
+    await db
+      .update(tracks)
+      .set({ catalogVisible: 0 })
+      .where(
+        and(
+          eq(tracks.source, "frappe-lms"),
+          inArray(tracks.sourceId, Array.from(hiddenCourseIds))
+        )
+      );
   }
 
   let questionsCreated = 0;
@@ -431,7 +459,7 @@ export function sanitizeLessonContent(content: string | null | undefined) {
   });
 }
 
-export async function listCourseCatalog(layer: LearningLayer) {
+export async function listCourseCatalog(layer: LearningLayer, userId?: number) {
   const db = await getDb();
   if (!db) return [];
   const rows = await db
@@ -441,22 +469,40 @@ export async function listCourseCatalog(layer: LearningLayer) {
       exam: tracks.exam,
       layer: tracks.layer,
       description: tracks.description,
+      source: tracks.source,
+      courseThemeId: tracks.courseThemeId,
+      courseThemeTitle: tracks.courseThemeTitle,
+      courseDepth: tracks.courseDepth,
       moduleId: modules.id,
       durationMinutes: modules.durationMinutes,
     })
     .from(tracks)
     .leftJoin(modules, eq(modules.trackId, tracks.id))
-    .where(eq(tracks.layer, layer))
+    .where(and(eq(tracks.layer, layer), eq(tracks.catalogVisible, 1)))
     .orderBy(asc(tracks.title), asc(modules.orderIndex), asc(modules.id));
+  const completedLessons =
+    userId === undefined || rows.length === 0
+      ? []
+      : await db
+          .selectDistinct({ moduleId: studyGoals.moduleId })
+          .from(studyGoals)
+          .innerJoin(modules, eq(modules.id, studyGoals.moduleId))
+          .innerJoin(tracks, eq(tracks.id, modules.trackId))
+          .where(
+            and(
+              eq(studyGoals.userId, userId),
+              eq(studyGoals.completed, 1),
+              eq(studyGoals.activityType, "aula"),
+              eq(tracks.layer, layer),
+              eq(tracks.catalogVisible, 1)
+            )
+          );
+  const completedIds = new Set(completedLessons.map(goal => goal.moduleId));
   const courses = new Map<
     number,
-    {
-      id: number;
-      title: string;
-      exam: string;
-      layer: LearningLayer;
-      description: string | null;
+    Omit<(typeof rows)[number], "moduleId" | "durationMinutes"> & {
       moduleCount: number;
+      completedLessons: number;
       durationMinutes: number;
       durationKnown: boolean;
     }
@@ -468,12 +514,18 @@ export async function listCourseCatalog(layer: LearningLayer) {
       exam: row.exam,
       layer: row.layer,
       description: row.description,
+      source: row.source,
+      courseThemeId: row.courseThemeId,
+      courseThemeTitle: row.courseThemeTitle,
+      courseDepth: row.courseDepth,
       moduleCount: 0,
+      completedLessons: 0,
       durationMinutes: 0,
       durationKnown: true,
     };
     if (row.moduleId !== null) {
       course.moduleCount += 1;
+      if (completedIds.has(row.moduleId)) course.completedLessons += 1;
       const lessonDuration = Number(row.durationMinutes ?? 0);
       if (lessonDuration > 0) course.durationMinutes += lessonDuration;
       else course.durationKnown = false;

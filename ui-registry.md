@@ -60,3 +60,7 @@ Last updated: 2026-11-29
 
 **Pattern notes:**
 `.new-rail` must always remain bounded to `height: 100vh; max-height: 100vh; overflow: hidden` with `.rail-nav-scroll` handling vertical overflow so items never spill below the fold. `html.dark-mode` and `body.dark-mode` stay synchronized with `.new-shell.dark-mode`.
+
+### Catálogo de cursos
+
+O card de tema usa `QuickLiquidSurface` e os tokens `--portal-*`. O seletor nativo de profundidade aparece quando há mais de uma versão. A ação de abertura usa o botão de contorno com o link da versão selecionada.

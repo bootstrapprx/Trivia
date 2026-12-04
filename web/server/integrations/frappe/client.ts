@@ -1,6 +1,7 @@
 import { ENV } from "../../_core/env";
 import {
   normalizeContent,
+  normalizeCourseVersion,
   normalizeDurationMinutes,
   type NormalizedImport,
 } from "./contentAdapter";
@@ -16,6 +17,9 @@ type FrappeMethodResponse<T> = { message: T };
 type FrappeCourse = {
   name: string;
   title: string;
+  trivia_course_theme?: string | null;
+  trivia_course_theme_title?: string | null;
+  trivia_course_depth?: string | null;
   description?: string;
   short_introduction?: string;
   published?: number;
@@ -296,6 +300,11 @@ export async function fetchTriviaFromFrappe(
         "Conteúdo alimentado pelo Frappe LMS.",
       source: "frappe-lms",
       sourceId: fullCourse.name,
+      ...normalizeCourseVersion({
+        courseThemeId: fullCourse.trivia_course_theme,
+        courseThemeTitle: fullCourse.trivia_course_theme_title,
+        courseDepth: fullCourse.trivia_course_depth,
+      }),
       modules,
     });
   }
@@ -366,7 +375,27 @@ export async function fetchTriviaFromFrappe(
       };
     })
     .filter((question): question is NonNullable<typeof question> => question !== null);
-  return { subjects, tracks, questions };
+  // Older REST schemas do not have the theme custom field.
+  const hiddenCourses = await listResource<Pick<FrappeCourse, "name">>(
+    "LMS Course",
+    ["name"],
+    [
+      ["published", "=", 0],
+      ["trivia_course_theme", "is", "set"],
+    ],
+    5000
+  ).catch(error => {
+    if (error instanceof Error && /respondeu (400|403|417) em /.test(error.message)) {
+      return [];
+    }
+    throw error;
+  });
+  return {
+    subjects,
+    tracks,
+    questions,
+    hiddenCourseSourceIds: hiddenCourses.map(course => course.name),
+  };
 }
 
 export async function previewTriviaFromFrappe(

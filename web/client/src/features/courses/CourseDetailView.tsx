@@ -82,7 +82,10 @@ export function CourseDetailView({
           <QuickLiquidSurface className="course-overview" dark={dark}>
             <div className="course-overview-copy">
               <span className="course-exam">
-                {course.exam} · CAMADA {course.layer.toUpperCase()}
+                {course.exam} ·{" "}
+                {course.courseDepth
+                  ? `PROFUNDIDADE ${course.courseDepth}`
+                  : `CAMADA ${course.layer.toUpperCase()}`}
               </span>
               <h2>{course.title}</h2>
               <p>

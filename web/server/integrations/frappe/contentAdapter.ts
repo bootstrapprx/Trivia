@@ -1,6 +1,8 @@
 import { parse as parseYaml } from "yaml";
+import type { CourseDepth } from "../../../shared/courseVersions";
 
 export type NormalizedImport = {
+  hiddenCourseSourceIds?: string[];
   subjects: Array<{ name: string; slug?: string }>;
   tracks: Array<{
     title: string;
@@ -9,6 +11,9 @@ export type NormalizedImport = {
     description?: string;
     source?: string;
     sourceId?: string;
+    courseThemeId?: string | null;
+    courseThemeTitle?: string | null;
+    courseDepth?: CourseDepth | null;
     modules?: Array<{
       title: string;
       subject: string;
@@ -91,6 +96,31 @@ export function parseContentPayload(
   return format === "yaml" ? parseYaml(payload) : JSON.parse(payload);
 }
 
+export function normalizeCourseVersion(course: {
+  courseThemeId?: unknown;
+  courseThemeTitle?: unknown;
+  courseDepth?: unknown;
+}) {
+  const { courseThemeId, courseThemeTitle, courseDepth } = course;
+  const depth: CourseDepth | null | undefined =
+    courseDepth === "mais" || courseDepth === "180" || courseDepth === "360"
+      ? courseDepth
+      : courseDepth === null
+        ? null
+        : undefined;
+  return {
+    courseThemeId:
+      courseThemeId === undefined
+        ? undefined
+        : asText(courseThemeId).slice(0, 140) || null,
+    courseThemeTitle:
+      courseThemeTitle === undefined
+        ? undefined
+        : asText(courseThemeTitle).slice(0, 180) || null,
+    courseDepth: depth,
+  };
+}
+
 export function normalizeContent(payload: unknown): NormalizedImport {
   const root = (
     payload && typeof payload === "object" ? payload : {}
@@ -114,8 +144,16 @@ export function normalizeContent(payload: unknown): NormalizedImport {
       const title = asText(row.title || row.name);
       if (!title) return null;
       const rawLayer = asText(row.layer || row.camada).toLowerCase();
+      const source = asText(row.source) || undefined;
+      const courseVersion = normalizeCourseVersion(row);
       const layer =
-        rawLayer === "180" ? "180" : rawLayer === "360" ? "360" : "trivia";
+        source === "frappe-lms" &&
+        courseVersion.courseThemeId &&
+        courseVersion.courseDepth
+          ? "trivia"
+          : rawLayer === "180" || rawLayer === "360"
+            ? rawLayer
+            : "trivia";
       const modules = asArray(row.modules || row.lessons || row.materials)
         .map((module, index) => {
           const m = (
@@ -149,8 +187,9 @@ export function normalizeContent(payload: unknown): NormalizedImport {
         layer,
         exam: asText(row.exam || row.board, "Concurso público"),
         description: asText(row.description),
-        source: asText(row.source) || undefined,
+        source,
         sourceId: asText(row.sourceId || row.id) || undefined,
+        ...courseVersion,
         modules,
       };
     })
@@ -213,9 +252,8 @@ export function normalizeContent(payload: unknown): NormalizedImport {
       return {
         board: asText(row.board || row.banca || row.trivia_board, "Importada"),
         organization:
-          asText(
-            row.organization || row.orgao || row.trivia_orgao
-          ) || undefined,
+          asText(row.organization || row.orgao || row.trivia_orgao) ||
+          undefined,
         isSpecific,
         subject: asText(
           row.subject || row.discipline || row.disciplina || row.trivia_subject,
@@ -298,10 +336,18 @@ export function normalizeContent(payload: unknown): NormalizedImport {
       };
     })
     .filter(Boolean) as NonNullable<NormalizedImport["materials"]>;
+  const hiddenCourseSourceIds = Array.from(
+    new Set(
+      asArray(root.hiddenCourseSourceIds)
+        .map(item => asText(item))
+        .filter(id => id.length > 0 && id.length <= 140)
+    )
+  );
   return {
     subjects,
     tracks,
     questions,
+    ...(hiddenCourseSourceIds.length ? { hiddenCourseSourceIds } : {}),
     ...(materials.length ? { materials } : {}),
   };
 }

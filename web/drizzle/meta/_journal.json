@@ -183,6 +183,13 @@
       "when": 1796337000000,
       "tag": "0025_help_center_support_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1796403588355,
+      "tag": "0026_course_versions",
+      "breakpoints": true
     }
   ]
 }
